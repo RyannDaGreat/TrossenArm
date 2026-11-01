@@ -25,7 +25,7 @@ function clocks() {
 
 /** Command. Manage this browser's raw uploads without controlling robot motors. @param {string} clientId Stable identity. @param {Function} report Visible error callback. @returns {object} Capture controls. @example createCapture('browser-1', console.error) // capture controller */
 export function createCapture(clientId, report) {
-  let sessionId = null, stream = null, recorder = null, sequence = 0, queue = Promise.resolve();
+  let sessionId = null, stream = null, recorder = null, mediaMime = null, sequence = 0, queue = Promise.resolve();
   let events = [], timer = null, xr = null, finishing = null;
   const listeners = [];
   /** Query. Return current participant route. @returns {string} Relative path. @example base() // '/api/recording/session/clients/browser-1' */
@@ -62,7 +62,7 @@ export function createCapture(clientId, report) {
   async function join(id, name) {
     if (sessionId === id) return;
     if (sessionId) await finish();
-    sessionId = id; sequence = 0; queue = Promise.resolve(); events = [];
+    sessionId = id; mediaMime = null; sequence = 0; queue = Promise.resolve(); events = [];
     event('browser_metadata', { name, client_id: clientId, device_id: localStorage.getItem('trossen-recording-client'), user_agent: navigator.userAgent, platform: navigator.platform, language: navigator.language, languages: navigator.languages, hardware_concurrency: navigator.hardwareConcurrency, device_memory_gb: navigator.deviceMemory, screen: { width: screen.width, height: screen.height, color_depth: screen.colorDepth, pixel_ratio: devicePixelRatio }, viewport: { width: innerWidth, height: innerHeight }, secure_context: isSecureContext, xr_available: !!navigator.xr, media_tracks: stream?.getTracks().map(track => ({ kind: track.kind, label: track.label, settings: track.getSettings(), capabilities: track.getCapabilities?.() })) || [] });
     await sync();
     if (navigator.mediaDevices?.enumerateDevices) event('media_devices', { devices: (await navigator.mediaDevices.enumerateDevices()).map(device => device.toJSON()) });
@@ -82,8 +82,9 @@ export function createCapture(clientId, report) {
       recorder.ondataavailable = e => {
         if (!e.data.size) return;
         const part = sequence++;
-        event('media_chunk', { sequence: part, bytes: e.data.size, mime: recorder.mimeType, recorder_timecode_ms: e.timecode });
-        enqueue(() => request(`${url}?mime=${encodeURIComponent(mimeType)}&sequence=${part}&final=false`, { method: 'POST', headers: { 'Content-Type': mimeType }, body: e.data }));
+        mediaMime ||= recorder.mimeType;
+        event('media_chunk', { sequence: part, bytes: e.data.size, mime: mediaMime, recorder_timecode_ms: e.timecode });
+        enqueue(() => request(`${url}?mime=${encodeURIComponent(mediaMime)}&sequence=${part}&final=false`, { method: 'POST', headers: { 'Content-Type': mediaMime }, body: e.data }));
       };
       recorder.onerror = e => report(e.error || new Error('Browser media recorder failed.'));
       event('media_start', { mime: mimeType }); recorder.start(CHUNK_MS);
@@ -98,11 +99,12 @@ export function createCapture(clientId, report) {
       if (xr) await xr.end();
       if (recorder && recorder.state !== 'inactive') await new Promise(resolve => { recorder.addEventListener('stop', resolve, { once: true }); recorder.stop(); });
       event('browser_stop', {}); await flush();
-      if (recorder) await request(`${base()}/media?mime=${encodeURIComponent(recorder.mimeType)}&sequence=${sequence}&final=true`, { method: 'POST', body: new Blob() });
+      if (recorder) await request(`${base()}/media?mime=${encodeURIComponent(mediaMime || recorder.mimeType)}&sequence=${sequence}&final=true`, { method: 'POST', body: new Blob() });
       await request(`${base()}/finish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      sessionId = null; recorder = null;
+    })().finally(() => {
+      sessionId = null; recorder = null; finishing = null;
       if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
-    })().finally(() => { finishing = null; });
+    });
     return finishing;
   }
   /** Command. Ask permission and attach motion/orientation listeners. @returns {Promise<void>} @example sensors() // permission and event capture */

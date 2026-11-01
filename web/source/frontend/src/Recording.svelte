@@ -55,7 +55,7 @@
   <div class="recording-heading">
     <h2>Raw recording session</h2>
     <strong class:recording-active={status?.active} aria-live="polite">{busy ? 'Saving / connecting…' : status?.active ? '● RECORDING' : status?.stopping ? 'SAVING…' : 'STOPPED'}</strong>
-    <button class="recording-toggle" disabled={busy || !status || status?.stopping || (!status?.active && pendingClients > 0)} onclick={toggle}>{status?.active ? 'Stop recording session' : 'Start recording session'}</button>
+    <button class="recording-toggle" disabled={busy || !status || status?.stopping} onclick={toggle}>{status?.active ? 'Stop recording session' : 'Start recording session'}</button>
   </div>
   <p class="notice">Robot readings and four camera videos save in data/recordings. All open browsers contribute device metadata. Enable camera and microphone on each device to include them.</p>
   <div class="recording-devices">
@@ -67,7 +67,7 @@
     <button disabled={!status?.active || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR / record pose'}</button>
   </div>
   <p class="notice">Keep this page open until uploads finish. Remote camera, microphone, and VR access require HTTPS. VR saves headset pose and eye matrices where supported; these are not physical stereo camera images.</p>
-  {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open.</p>{/if}
+  {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open. Starting another session closes uploads for this session.</p>{/if}
   {#if status?.dropped_records}<p class="error-banner" role="alert">Dropped recording records: {status.dropped_records}. This session is incomplete.</p>{/if}
   {#if status?.session_id}<p class="recording-session">Session: {status.session_id}</p>{/if}
   {#if status?.errors?.length}<p class="error-banner" role="alert">{status.errors.join('; ')}</p>{/if}

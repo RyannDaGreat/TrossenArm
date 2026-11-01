@@ -109,9 +109,11 @@ export function createCapture(clientId, report) {
   }
   /** Command. Ask permission and attach motion/orientation listeners. @returns {Promise<void>} @example sensors() // permission and event capture */
   async function sensors() {
-    for (const [name, api] of [['devicemotion', window.DeviceMotionEvent], ['deviceorientation', window.DeviceOrientationEvent]]) {
+    const candidates = [['devicemotion', window.DeviceMotionEvent], ['deviceorientation', window.DeviceOrientationEvent]];
+    const permissions = await Promise.all(candidates.map(([, api]) => api?.requestPermission ? api.requestPermission() : Promise.resolve('granted')));
+    for (const [index, [name, api]] of candidates.entries()) {
       if (!api) { event('sensor_unavailable', { sensor: name }); continue; }
-      if (api.requestPermission && await api.requestPermission() !== 'granted') throw new Error(`${name} permission denied`);
+      if (permissions[index] !== 'granted') throw new Error(`${name} permission denied`);
       const listener = e => event(name, { event_timestamp_ms: e.timeStamp, alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: e.absolute, acceleration: e.acceleration && { x: e.acceleration.x, y: e.acceleration.y, z: e.acceleration.z }, acceleration_including_gravity: e.accelerationIncludingGravity && { x: e.accelerationIncludingGravity.x, y: e.accelerationIncludingGravity.y, z: e.accelerationIncludingGravity.z }, rotation_rate: e.rotationRate && { alpha: e.rotationRate.alpha, beta: e.rotationRate.beta, gamma: e.rotationRate.gamma }, interval_ms: e.interval });
       window.addEventListener(name, listener); listeners.push([name, listener]);
     }

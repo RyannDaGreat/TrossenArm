@@ -6,7 +6,9 @@ const MIME_TYPES = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codec
 export function identity() {
   let id = localStorage.getItem('trossen-recording-client');
   if (!id) { id = crypto.randomUUID(); localStorage.setItem('trossen-recording-client', id); }
-  return id;
+  let tab = sessionStorage.getItem('trossen-recording-tab');
+  if (!tab) { tab = crypto.randomUUID(); sessionStorage.setItem('trossen-recording-tab', tab); }
+  return `${id}-${tab}`;
 }
 
 /** Command. Fetch JSON and report HTTP errors. @param {string} path API path. @param {object} options Fetch options. @returns {Promise<object>} Response. @example request('/api/recording/status') // Promise of status */
@@ -61,7 +63,7 @@ export function createCapture(clientId, report) {
     if (sessionId === id) return;
     if (sessionId) await finish();
     sessionId = id; sequence = 0; queue = Promise.resolve(); events = [];
-    event('browser_metadata', { name, client_id: clientId, user_agent: navigator.userAgent, platform: navigator.platform, language: navigator.language, languages: navigator.languages, hardware_concurrency: navigator.hardwareConcurrency, device_memory_gb: navigator.deviceMemory, screen: { width: screen.width, height: screen.height, color_depth: screen.colorDepth, pixel_ratio: devicePixelRatio }, viewport: { width: innerWidth, height: innerHeight }, secure_context: isSecureContext, xr_available: !!navigator.xr, media_tracks: stream?.getTracks().map(track => ({ kind: track.kind, label: track.label, settings: track.getSettings(), capabilities: track.getCapabilities?.() })) || [] });
+    event('browser_metadata', { name, client_id: clientId, device_id: localStorage.getItem('trossen-recording-client'), user_agent: navigator.userAgent, platform: navigator.platform, language: navigator.language, languages: navigator.languages, hardware_concurrency: navigator.hardwareConcurrency, device_memory_gb: navigator.deviceMemory, screen: { width: screen.width, height: screen.height, color_depth: screen.colorDepth, pixel_ratio: devicePixelRatio }, viewport: { width: innerWidth, height: innerHeight }, secure_context: isSecureContext, xr_available: !!navigator.xr, media_tracks: stream?.getTracks().map(track => ({ kind: track.kind, label: track.label, settings: track.getSettings(), capabilities: track.getCapabilities?.() })) || [] });
     await sync();
     if (navigator.mediaDevices?.enumerateDevices) event('media_devices', { devices: (await navigator.mediaDevices.enumerateDevices()).map(device => device.toJSON()) });
     if (stream) startMedia();
@@ -71,6 +73,7 @@ export function createCapture(clientId, report) {
   /** Command. Attach the permitted stream to the current session. @returns {void} @example startMedia() // starts MediaRecorder */
   function startMedia() {
     if (stream) {
+      event('media_tracks', { tracks: stream.getTracks().map(track => ({ kind: track.kind, label: track.label, settings: track.getSettings(), capabilities: track.getCapabilities?.() })) });
       const video = stream.getVideoTracks().length > 0;
       const mimeType = MIME_TYPES.find(type => type.startsWith(video ? 'video/' : 'audio/') && MediaRecorder.isTypeSupported(type));
       if (!mimeType) throw new Error('This browser offers no supported recording format. Robot recording continues.');
@@ -126,7 +129,7 @@ export function createCapture(clientId, report) {
     function frameLoop(time, frame) {
       if (!xr) return;
       const pose = frame.getViewerPose(space);
-      if (pose) event('xr_frame', { xr_timestamp_ms: time, emulated_position: pose.emulatedPosition, transform: Array.from(pose.transform.matrix), views: pose.views.map(view => ({ eye: view.eye, transform: Array.from(view.transform.matrix), projection: Array.from(view.projectionMatrix) })), inputs: Array.from(xr.inputSources).map(input => { const grip = input.gripSpace && frame.getPose(input.gripSpace, space); const ray = frame.getPose(input.targetRaySpace, space); return { handedness: input.handedness, profiles: input.profiles, target_ray_mode: input.targetRayMode, grip: grip && Array.from(grip.transform.matrix), target_ray: ray && Array.from(ray.transform.matrix), gamepad: input.gamepad && { axes: Array.from(input.gamepad.axes), buttons: input.gamepad.buttons.map(button => ({ value: button.value, pressed: button.pressed, touched: button.touched })) } }; }) });
+      if (pose) event('xr_frame', { xr_timestamp_ms: time, emulated_position: pose.emulatedPosition, transform: Array.from(pose.transform.matrix), views: pose.views.map(view => ({ eye: view.eye, transform: Array.from(view.transform.matrix), projection: Array.from(view.projectionMatrix) })), inputs: Array.from(xr.inputSources).map(input => { const grip = input.gripSpace && frame.getPose(input.gripSpace, space); const ray = frame.getPose(input.targetRaySpace, space); return { handedness: input.handedness, profiles: input.profiles, hand_joints: input.hand && Array.from(input.hand.entries()).map(([name, joint]) => { const pose = frame.getJointPose(joint, space); return { name, radius_m: pose?.radius, transform: pose && Array.from(pose.transform.matrix) }; }), target_ray_mode: input.targetRayMode, grip: grip && Array.from(grip.transform.matrix), target_ray: ray && Array.from(ray.transform.matrix), gamepad: input.gamepad && { axes: Array.from(input.gamepad.axes), buttons: input.gamepad.buttons.map(button => ({ value: button.value, pressed: button.pressed, touched: button.touched })) } }; }) });
       gl.bindFramebuffer(gl.FRAMEBUFFER, xr.renderState.baseLayer.framebuffer); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); xr.requestAnimationFrame(frameLoop);
     }
     xr.requestAnimationFrame(frameLoop);

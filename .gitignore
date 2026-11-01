@@ -35,3 +35,6 @@ agents/.scratchpad/*-verification.json
 agents/.scratchpad/forks/
 agents/.scratchpad/independent-ui/
 **/dist/
+
+# Raw recording sessions can be very large and contain private sensor data.
+data/recordings/

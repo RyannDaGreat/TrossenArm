@@ -21,6 +21,8 @@ import robot_camera
 from geometry import forward
 from puppet import LeftPair
 from presets import PresetGroup
+from recording import Recorder, clocks, recording_routes
+from raw_telemetry import read_raw_telemetry, UNITS
 
 LOGGER = logging.getLogger("observatory")
 WIDTH, HEIGHT, FPS = 640, 480, 30
@@ -74,6 +76,7 @@ class Observatory:
     def __init__(self):
         """Command. Create stop state and empty telemetry, without opening hardware."""
         self.stop = threading.Event()
+        self.recorder = Recorder(Path("data/recordings"))
         self.feeds = {}
         self.arms = {}
         self.threads = []
@@ -125,6 +128,7 @@ class Observatory:
                         recent.popleft()
                     feed.frames += 1
                     feed.raw = (feed.frames, now, image)
+                    self.recorder.submit("camera", role, image, {**clocks(), "captured_monotonic_s": now, "capture_sequence": feed.frames})
                     if len(recent) > 1:
                         feed.capture_fps = (len(recent)-1)/(recent[-1]-recent[0])
                     feed.event.set()
@@ -181,6 +185,9 @@ class Observatory:
             "points": points.tolist(), "tool": tool.tolist(), "fk_error_m": difference,
             "limits": [{"min": limit.position_min, "max": limit.position_max}
                        for limit in driver.get_joint_limits()[:6]]}
+
+        if self.recorder.session and self.recorder.session["active"]:
+            self.recorder.submit("robot", role, {**self.arms[role], "raw": read_raw_telemetry(driver), "units": UNITS})
 
     def telemetry(self, role, ip):
         """
@@ -253,6 +260,8 @@ class Observatory:
 
     def close(self):
         """Command. Stop workers and release owned cameras/robot connections."""
+        if self.recorder.status()["active"]:
+            self.recorder.stop()
         self.stop.set()
         owners = [pair.owner_thread for pair in (self.pair, self.right_pair) if pair.owner_thread]
         for thread in dict.fromkeys([*self.threads, *owners]):
@@ -280,6 +289,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(recording_routes(hub.recorder, hub.snapshot))
 
 
 @app.get("/api/status")
@@ -310,8 +320,8 @@ async def camera_stream(websocket: WebSocket, role: str):
     Args: websocket: connection; role (str): camera role.
     Returns: None after disconnect. Packet is uint64 sequence + float64 read time + JPEG.
     """
-    if (websocket.url.hostname != "127.0.0.1"
-            or websocket.headers.get("origin") != f"http://127.0.0.1:{websocket.url.port}"):
+    expected_origin = str(websocket.url.replace(scheme="https" if websocket.url.scheme == "wss" else "http", path="", query=""))
+    if websocket.headers.get("origin") != expected_origin.rstrip("/"):
         await websocket.close(code=1008)
         return
     await websocket.accept()

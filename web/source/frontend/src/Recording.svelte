@@ -15,6 +15,7 @@
   async function poll() {
     try {
       status = await request('/api/recording/status');
+      vr = capture.vrActive;
       if (!busy) {
         if (status.active && !status.stopping && capture.sessionId !== status.session_id) await capture.join(status.session_id, name);
         if ((!status.active || status.stopping) && capture.sessionId) { await capture.finish(); enabled = false; vr = false; }

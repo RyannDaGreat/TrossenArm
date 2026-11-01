@@ -127,6 +127,7 @@ export function createCapture(clientId, report) {
     if (!gl) { await xr.end(); throw new Error('An XR-compatible WebGL context is unavailable.'); }
     await gl.makeXRCompatible(); xr.updateRenderState({ baseLayer: new XRWebGLLayer(xr, gl) });
     const space = await xr.requestReferenceSpace('local');
+    space.addEventListener('reset', reset => event('xr_reference_space_reset', { transform: reset.transform && Array.from(reset.transform.matrix) }));
     event('xr_start', { reference_space: 'local', physical_camera_pixels_available: false });
     xr.addEventListener('end', () => { event('xr_end', {}); xr = null; }, { once: true });
     /** Command. Store the unmodified XR frame coordinate matrices and input state. @param {number} time XR timestamp ms. @param {XRFrame} frame Current frame. @returns {void} @example frameLoop(42, frame) // queues xr_frame */
@@ -140,5 +141,5 @@ export function createCapture(clientId, report) {
   }
   /** Command. Remove listeners and release local devices on component teardown. @returns {void} @example dispose() // capture released */
   function dispose() { clearInterval(timer); listeners.forEach(([name, listener]) => window.removeEventListener(name, listener)); finish().catch(report); }
-  return { prepare, join, finish, sensors, startVR, dispose, event, get sessionId() { return sessionId; } };
+  return { prepare, join, finish, sensors, startVR, dispose, event, get sessionId() { return sessionId; }, get vrActive() { return xr !== null; } };
 }

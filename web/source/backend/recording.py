@@ -48,6 +48,7 @@ class Recorder:
         """Command. Initialize recording state. Args: root (Path): session directory. Returns: None."""
         self.root = Path(root)
         self.lock = threading.RLock()
+        self.ingest_lock = threading.Lock()
         self.session = None
         self.jobs = None
         self.worker = None
@@ -66,7 +67,7 @@ class Recorder:
 
     def start(self, snapshot):
         """Command. Start background storage. Args: snapshot (dict): initial device state. Returns: status dict."""
-        with self.lock:
+        with self.lock, self.ingest_lock:
             if self.worker and self.worker.is_alive():
                 raise ValueError('Recording writer is still saving')
             if self.session and any(client.get('finalizing') for client in self.session['clients'].values()):
@@ -100,7 +101,7 @@ class Recorder:
             e.g. (480,640,3); timestamp (dict): host read clocks, optional.
         Returns: None; images retain their capture allocation until written.
         """
-        if not self.lock.acquire(blocking=False):
+        if not self.ingest_lock.acquire(blocking=False):
             if self.session and self.session['active']:
                 self.session['dropped_records'] += 1
             return
@@ -114,7 +115,7 @@ class Recorder:
                 if self.session['dropped_records'] == 1:
                     LOGGER.error('Recording queue overflow: samples are being lost')
         finally:
-            self.lock.release()
+            self.ingest_lock.release()
 
     def write(self, path):
         """Command. Drain queued samples into JSONL/MP4; report disk/codec failures in status. Args: path: session folder. Returns: None."""
@@ -157,7 +158,7 @@ class Recorder:
 
     def stop(self):
         """Command. Stop acceptance, drain queued camera/robot data, and finalize MP4. Returns: status dict."""
-        with self.lock:
+        with self.lock, self.ingest_lock:
             if not self.session:
                 raise ValueError('No recording session')
             if not self.session['active']:

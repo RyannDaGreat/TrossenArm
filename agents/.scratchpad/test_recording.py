@@ -45,3 +45,14 @@ r.stop()
 r.start({})
 r.stop()
 print('PASS: 30 camera frames, 30 robot records, MP4 decode, ordered browser upload/transcode, path/finalization guards, disconnected browser recovery')
+
+import threading
+r.start({})
+with r.lock:
+    producer=threading.Thread(target=lambda: [r.submit('robot', 'leader_left', {'index': i}) for i in range(40)])
+    producer.start()
+    producer.join(timeout=1)
+    assert not producer.is_alive(), 'producer blocked behind metadata disk lock'
+state=r.stop()
+assert state['dropped_records']==0 and state['written_records']==40,state
+print('PASS: recording metadata lock does not block producers or drop samples')

@@ -1,3 +1,15 @@
+# REVIEW CHECKLIST — raw recording sessions
+| # | Item | Product LOC | Deadline (Eastern) | Status |
+|---|---|---|---|---|
+| 1 | Backend recording and HTTPS | +398 backend/tools | 6:30 PM target | Integrated; live recording tested; zero-loss TLS retest passed; not pushed; review pending |
+| 2 | Browser capture and controls | +239 frontend | 6:30 PM target | Integrated, build and two-browser tests passed; Safari/XR mocks passed; not pushed; review pending |
+| 3 | Robot sensor inventory | +64 backend | 6:30 PM target | All public output fields recorded; SDK limits documented; not pushed; review pending |
+| 4 | Deployment and handoff | 0 | 6:37 PM | HTTPS deployed; local recording verified; physical headset requires certificate trust and test; ready at 6:36 PM; review pending |
+
+- [x] Integrate recorder and run HTTP live test: four real cameras/four robot sources, browser synthetic media, zero dropped records.
+- [x] Deploy HTTPS and validate certificates and media decoding.
+- [x] Final loss check passed; chat/audio handoff prepared.
+
 # TODO — current session
 
 - [x] Replace bent poses with model-derived maximum upward reach within unchanged limits; both reached approximately 0.85345 m.

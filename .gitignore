@@ -38,3 +38,6 @@ agents/.scratchpad/independent-ui/
 
 # Raw recording sessions can be very large and contain private sensor data.
 data/recordings/
+
+# Local HTTPS private keys and generated certificates.
+agents/.scratchpad/tls/

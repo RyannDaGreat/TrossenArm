@@ -56,3 +56,21 @@ with r.lock:
 state=r.stop()
 assert state['dropped_records']==0 and state['written_records']==40,state
 print('PASS: recording metadata lock does not block producers or drop samples')
+
+# Exercise startup while simulated captures arrive; no lock-contention losses.
+finished=threading.Event()
+def capture_during_start():
+    """Command. Submit fake telemetry until the startup test signals completion."""
+    while not finished.is_set():
+        r.submit('robot','leader_left',{'position':[0]*7})
+        time.sleep(.001)
+producer=threading.Thread(target=capture_during_start)
+producer.start()
+for _ in range(10):
+    r.start({})
+    time.sleep(.01)
+    state=r.stop()
+    assert state['dropped_records']==0,state
+finished.set()
+producer.join()
+print('PASS: concurrent captures across ten session starts/stops have zero drops')

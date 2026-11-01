@@ -67,7 +67,7 @@ class Recorder:
 
     def start(self, snapshot):
         """Command. Start background storage. Args: snapshot (dict): initial device state. Returns: status dict."""
-        with self.lock, self.ingest_lock:
+        with self.lock:
             if self.worker and self.worker.is_alive():
                 raise ValueError('Recording writer is still saving')
             if self.session and any(client.get('finalizing') for client in self.session['clients'].values()):
@@ -82,7 +82,7 @@ class Recorder:
             session_id = datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d_%H-%M-%S_%z') + '_' + uuid4().hex[:8]
             path = self.root / session_id
             path.mkdir(parents=True)
-            self.session = {'session_id': session_id, 'active': True, 'stopping': False,
+            self.session = {'session_id': session_id, 'active': False, 'stopping': False,
                 'folder': str(path), 'timezone': 'America/New_York', 'started': clocks(),
                 'errors': [], 'dropped_records': 0, 'written_records': 0, 'clients': {},
                 'initial_state': snapshot, 'camera_codec': 'mp4v (lossy)', 'camera_timing': 'Host read completion; constant-rate MP4 with per-frame timestamp sidecar',
@@ -91,31 +91,31 @@ class Recorder:
             self.save_manifest()
             self.worker = threading.Thread(target=self.write, args=(path,), daemon=True)
             self.worker.start()
+            with self.ingest_lock:
+                self.session['active'] = True
+            self.save_manifest()
             return self.status()
 
     def submit(self, kind, source, payload, timestamp=None):
         """
-        Command. Enqueue without disk I/O or waiting; report overflow in session status.
+        Command. Enqueue without disk I/O; short queue/state lock, with explicit overflow counts.
 
         Args: kind/source (str): record type/identity; payload: JSON or (H,W,3) uint8 BGR image,
             e.g. (480,640,3); timestamp (dict): host read clocks, optional.
         Returns: None; images retain their capture allocation until written.
         """
-        if not self.ingest_lock.acquire(blocking=False):
-            if self.session and self.session['active']:
-                self.session['dropped_records'] += 1
-            return
-        try:
+        # This lock only serializes queue/state updates; disk I/O uses self.lock.
+        overflow = False
+        with self.ingest_lock:
             if not self.session or not self.session['active']:
                 return
             try:
                 self.jobs.put_nowait((kind, source, timestamp or clocks(), payload))
             except queue.Full:
                 self.session['dropped_records'] += 1
-                if self.session['dropped_records'] == 1:
-                    LOGGER.error('Recording queue overflow: samples are being lost')
-        finally:
-            self.ingest_lock.release()
+                overflow = self.session['dropped_records'] == 1
+        if overflow:
+            LOGGER.error('Recording queue overflow: samples are being lost')
 
     def write(self, path):
         """Command. Drain queued samples into JSONL/MP4; report disk/codec failures in status. Args: path: session folder. Returns: None."""

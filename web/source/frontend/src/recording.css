@@ -1,0 +1,15 @@
+:root { --recording-pulse-period: 1s; --recording-pulse-opacity: 0.35; --recording-input-width: 16rem; }
+.recording-panel { border: var(--border) solid var(--line); background: var(--panel); padding: var(--space-lg); margin-bottom: var(--space-xl); }
+.recording-heading, .recording-devices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+.recording-heading h2 { margin-right: auto; }
+.recording-heading strong { color: var(--muted); font-size: var(--small); }
+.recording-heading .recording-active { color: var(--red); animation: recording-pulse var(--recording-pulse-period) ease-in-out infinite alternate; }
+.recording-panel button, .recording-panel input { font: inherit; color: var(--ink); background: var(--paper); border: var(--border) solid var(--line); padding: var(--space-sm); }
+.recording-panel .recording-toggle { color: var(--panel); background: var(--ink); }
+.recording-devices { font-size: var(--small); }
+.recording-devices label { display: flex; align-items: center; gap: var(--space-xs); }
+.recording-devices input[type='text'], .recording-devices input:not([type]) { width: min(var(--recording-input-width), var(--full)); }
+.recording-session { font-size: var(--small); overflow-wrap: anywhere; }
+.recording-panel .error-banner { margin-top: var(--space-md); margin-bottom: 0; }
+@keyframes recording-pulse { to { opacity: var(--recording-pulse-opacity); } }
+@media (prefers-reduced-motion: reduce) { .recording-heading .recording-active { animation: none; } }

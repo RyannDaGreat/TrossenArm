@@ -26,7 +26,7 @@
   async function toggle() {
     busy = true; error = '';
     try {
-      if (status?.active) { await capture.finish(); enabled = false; vr = false; status = await request('/api/recording/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); }
+      if (status?.active) { status = await request('/api/recording/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); await capture.finish(); enabled = false; vr = false; }
       else { status = await request('/api/recording/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); await capture.join(status.session_id, name); }
     } catch (failure) { report(failure); }
     finally { busy = false; }

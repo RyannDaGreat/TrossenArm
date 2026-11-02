@@ -13,7 +13,9 @@ LOOP_HZ = 50
 SESSION_SECONDS = 60
 MAX_STEP_TIME = 0.1  # Reject five missed periods; never turn a stall into a large catch-up step.
 SPEED_RAD_S = 0.5
-GRIPPER_SPEED_M_S = 0.02
+DISTAL_SPEED_MULTIPLIER = 3
+WRIST_SPEED_RAD_S = SPEED_RAD_S * DISTAL_SPEED_MULTIPLIER
+GRIPPER_SPEED_M_S = 0.02 * DISTAL_SPEED_MULTIPLIER
 TARGET_HORIZON_SECONDS = 3 / LOOP_HZ
 INITIAL_BOUND_OFFSET_RAD = 0.002
 UPRIGHT_TOLERANCE_RAD = 0.06
@@ -262,7 +264,7 @@ class LeftPair:
                 raise StartNotReady(f"Use Up on both {self.side} arms first: upright, wrists reset, grippers open")
         if not self.override_pose and any(abs(a-b) > ALIGNMENT_TOLERANCE_RAD for a,b in zip(leader_ref[:6], raw[:6])):
             raise StartNotReady(f"Use Up on BOTH {self.side} arms to match base angles before enabling puppet mode")
-        self.speeds = [min(SPEED_RAD_S if i < 6 else GRIPPER_SPEED_M_S, limit.velocity_max) for i,limit in enumerate(limits)]
+        self.speeds = [min(SPEED_RAD_S if i < 3 else WRIST_SPEED_RAD_S if i < 6 else GRIPPER_SPEED_M_S, limit.velocity_max) for i,limit in enumerate(limits)]
         self.feedback_bounds = [(v.position_min-v.position_tolerance, v.position_max+v.position_tolerance) for v in limits]
         self.velocity_bounds = [v.velocity_max+v.velocity_tolerance for v in limits]
         if any(not math.isfinite(v) or v <= 0 for v in self.speeds+self.velocity_bounds):

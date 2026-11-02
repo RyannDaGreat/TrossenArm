@@ -8,15 +8,24 @@
   let video = $state(false), audio = $state(false), enabled = $state(false), sensorEnabled = $state(false), vr = $state(false);
   let pendingClients = $derived(Object.values(status?.clients || {}).filter(client => !client.complete && !client.error).length);
   let capture, clientId, mounted = true, timer;
+  let deviceType = $state('browser'), xrSupported = $state(false), xrFrames = $state(0), preview = $state(null), previewElement = $state(null);
+  let elapsed = $derived(Math.max(0, Math.floor(((status?.stopped?.server_time_ns || status?.server_time_ns || 0) - (status?.started?.server_time_ns || 0)) / 1e9)));
+  let cameraCount = $derived(Object.keys(status?.camera_frames || {}).length);
+  let videoSeconds = $derived(Math.floor(Object.values(status?.camera_frames || {}).reduce((sum, n) => sum + n, 0) / 30));
+  let uploadedBytes = $derived(Object.values(status?.clients || {}).reduce((sum, c) => sum + (c.bytes || 0), 0));
+  $effect(() => { if (previewElement) previewElement.srcObject = preview; });
+  /** Command. Persist explicit device identity and record changes. @returns {void} @example saveType() // saves selected headset */
+  function saveType() { localStorage.setItem('trossen-recording-type', deviceType); if (/^(Browser|Apple Vision Pro|Other headset)$/.test(name)) name = deviceType === 'vision_pro' ? 'Apple Vision Pro' : deviceType === 'headset' ? 'Other headset' : 'Browser'; saveName(); }
+
   /** Command. Display capture errors without claiming successful saves. @param {Error} failure Failure details. @returns {void} @example report(new Error('Denied')) // shows error */
   function report(failure) { error = String(failure); console.error(failure); }
   /** Command. Save this browser's readable label. @returns {void} @example saveName() // persists name */
-  function saveName() { localStorage.setItem('trossen-recording-name', name); }
+  function saveName() { localStorage.setItem('trossen-recording-name', name); capture?.event('device_identity', {name, device_type: deviceType, device_type_source: 'user_selected'}); }
   /** Command. Read recording state and join/finish this browser as needed. @returns {Promise<void>} @example poll() // refreshes recording state */
   async function poll() {
     try {
       status = await request('/api/recording/status');
-      vr = capture.vrActive;
+      vr = capture.vrActive; xrFrames = capture.xrFrames; preview = capture.stream;
       if (!busy) {
         if (status.active && !status.stopping && capture.sessionId !== status.session_id) await capture.join(status.session_id, name);
         if ((!status.active || status.stopping) && capture.sessionId) { await capture.finish(); enabled = false; vr = false; }
@@ -37,7 +46,7 @@
   async function enableMedia() {
     busy = true; error = '';
     try {
-      await capture.prepare(video, audio); enabled = true;
+      preview = await capture.prepare(video, audio); enabled = true;
       if (status?.active) await capture.join(status.session_id, name);
     } catch (failure) { report(failure); }
     finally { busy = false; }
@@ -47,7 +56,7 @@
   /** Command. Enter immersive VR after a user gesture. @returns {Promise<void>} @example enterVR() // opens VR */
   async function enterVR() { try { await capture.startVR(); vr = true; } catch (failure) { report(failure); } }
   onMount(() => {
-    try { clientId = identity(); name = localStorage.getItem('trossen-recording-name') || `${navigator.platform || 'Browser'} ${clientId.slice(0, 6)}`; capture = createCapture(clientId, report); poll(); }
+    try { clientId = identity(); name = localStorage.getItem('trossen-recording-name') || 'Browser'; if (/^(MacIntel|MacPPC|Win32|Linux.*|Browser) [a-f0-9]{6}$/i.test(name)) name = 'Browser'; deviceType = localStorage.getItem('trossen-recording-type') || 'browser'; capture = createCapture(clientId, report); if (secure && navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(value => xrSupported = value).catch(report); poll(); }
     catch (failure) { report(failure); }
     return () => { mounted = false; clearTimeout(timer); capture?.dispose(); };
   });
@@ -60,18 +69,21 @@
     <button class="recording-toggle" disabled={busy || !status || status?.stopping} onclick={toggle}>{status?.active ? 'Stop recording session' : 'Start recording session'}</button>
   </div>
   <div class="recording-devices">
-    <label>Device name <input aria-label="Recording device name" bind:value={name} onchange={saveName} disabled={status?.active} /></label>
+    <label><svg class="headset-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16l2 11h-6l-4-4-4 4H2Z" fill="none" stroke="currentColor" /></svg><select aria-label="Device type" bind:value={deviceType} onchange={saveType}><option value="browser">Browser</option><option value="vision_pro">Apple Vision Pro</option><option value="headset">Other headset</option></select></label>
+    <label>Device name <input aria-label="Recording device name" bind:value={name} onchange={saveName} /></label>
     {#if secure}
     <label><input type="checkbox" bind:checked={video} disabled={enabled || busy} /> This browser's camera</label>
     <label><input type="checkbox" bind:checked={audio} disabled={enabled || busy} /> Microphone</label>
     <button disabled={busy || enabled || (!video && !audio)} onclick={enableMedia}>{enabled ? 'Device capture enabled' : 'Enable selected devices'}</button>
     <button disabled={sensorEnabled || busy} onclick={enableSensors}>{sensorEnabled ? 'Motion sensors enabled' : 'Enable motion sensors'}</button>
-    <button disabled={!status?.active || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR / record pose'}</button>
     {/if}
+    <button disabled={!secure || !xrSupported || !status?.active || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR / record pose'}</button>
+    {#if !secure}<span>VR unavailable over HTTP</span>{:else if !xrSupported}<span>VR unavailable in this browser</span>{/if}
   </div>
   {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open. Starting another session closes uploads for this session.</p>{/if}
   {#if status?.dropped_records}<p class="error-banner" role="alert">Dropped recording records: {status.dropped_records}. This session is incomplete.</p>{/if}
-  {#if status?.session_id}<p class="recording-session">Session: {status.session_id}</p>{/if}
+  {#if status?.session_id}<p class="recording-session" aria-label="Recording totals">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')} · {cameraCount} cameras · {videoSeconds}s video · {status.written_records || 0} records{#if uploadedBytes} · {(uploadedBytes / 1e6).toFixed(1)} MB uploaded{/if} · {xrFrames} XR frames</p>{/if}
+  {#if preview?.getVideoTracks().length}<video class="recording-preview" bind:this={previewElement} autoplay muted playsinline aria-label="This browser camera preview"><track kind="captions" /></video>{/if}
   {#if status?.errors?.length}<p class="error-banner" role="alert">{status.errors.join('; ')}</p>{/if}
   {#if status?.error}<p class="error-banner" role="alert">{status.error}</p>{/if}
   {#if error}<p class="error-banner" role="alert">{error}</p>{/if}

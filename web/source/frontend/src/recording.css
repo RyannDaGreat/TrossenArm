@@ -13,3 +13,8 @@
 .recording-panel .error-banner { margin-top: var(--space-md); margin-bottom: 0; }
 @keyframes recording-pulse { to { opacity: var(--recording-pulse-opacity); } }
 @media (prefers-reduced-motion: reduce) { .recording-heading .recording-active { animation: none; } }
+
+:root { --headset-icon-size: 1.5rem; --recording-preview-width: 20rem; }
+.headset-icon { width: var(--headset-icon-size); height: var(--headset-icon-size); }
+.recording-preview { width: min(var(--recording-preview-width), var(--full)); }
+.recording-devices select { font: inherit; color: var(--ink); background: var(--paper); border: var(--border) solid var(--line); padding: var(--space-sm); }

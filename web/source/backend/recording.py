@@ -84,7 +84,7 @@ class Recorder:
             path.mkdir(parents=True)
             self.session = {'session_id': session_id, 'active': False, 'stopping': False,
                 'folder': str(path), 'timezone': 'America/New_York', 'started': clocks(),
-                'errors': [], 'dropped_records': 0, 'written_records': 0, 'clients': {},
+                'errors': [], 'dropped_records': 0, 'written_records': 0, 'clients': {}, 'camera_frames': {},
                 'initial_state': snapshot, 'camera_codec': 'mp4v (lossy)', 'camera_timing': 'Host read completion; constant-rate MP4 with per-frame timestamp sidecar',
                 'telemetry_timing': 'Existing owner publication rate, not controller internal sample rate'}
             self.jobs = queue.Queue(QUEUE_CAPACITY)
@@ -143,6 +143,7 @@ class Recorder:
                     records.write(json.dumps(row, allow_nan=False) + '\n')
                     with self.lock:
                         self.session['written_records'] += 1
+                        self.session['camera_frames'] = dict(counts)
         except Exception as error:
             LOGGER.exception('Recording writer failed')
             with self.lock:

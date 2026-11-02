@@ -44,7 +44,7 @@ def limited_target(current, leader, bounds, speeds, dt):
         bounded = max(lo, min(desired, hi))
         if bounded != desired:
             limited.append(dict(joint=joint, requested=desired, bounded=bounded, kind="controller bound"))
-        step = speed*dt
+        step = speed*min(dt, 1/LOOP_HZ)  # A late update must not create a larger target jump.
         result.append(max(lo, min(hi, previous+max(-step, min(bounded-previous, step)))))
     return result, limited
 

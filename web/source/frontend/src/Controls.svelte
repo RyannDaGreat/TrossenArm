@@ -4,7 +4,6 @@
   import Stopwatch from './widgets/Stopwatch/Stopwatch.svelte';
   let { state: leftState, rightState, presets, arms } = $props();
   let dialog;
-  let confirmed = $state(false);
   const jointNames = ['Base yaw', 'Shoulder', 'Elbow', 'Wrist pitch', 'Wrist yaw', 'Tool roll', 'Gripper'];
   const heartbeatMs = 100, requestTimeoutMs = 1500;
   const choices = [{ role: 'follower_left', title: 'Left follower up', number: '01' }, { role: 'follower_right', title: 'Right follower up', number: '02' }, { role: 'leader_left', title: 'Left leader up', number: '03' }, { role: 'leader_right', title: 'Right leader up', number: '04' }];
@@ -19,7 +18,7 @@
   function busy(key) { const state = stateFor(key); return sessions[key].running || sessions[key].pending || !!state?.enabled || !!state?.role || !!state?.stop_pending || state?.active === true || state?.active === null; }
   /** Query. Disable only channels that would overlap the requested physical arms. */
   function blocked(key) {
-    if (!independent || !confirmed || busy(key)) return true;
+    if (!independent || busy(key)) return true;
     if (key === 'left' || key === 'right') return busy(`leader_${key}`) || busy(`follower_${key}`) || stateFor(key)?.mode !== 'ready';
     return busy(key.split('_')[1]) || !presets?.available?.includes(key) || !arms?.[key]?.ready;
   }
@@ -92,8 +91,8 @@
     catch (failure) { sessions[key].error = failure.message; }
     finally { sessions[key].pending = false; }
   }
-  /** Command. Require a fresh acknowledgement when opening controls. */
-  function open() { confirmed = false; dialog.showModal(); }
+  /** Command. Open the robot controls dialog. */
+  function open() { dialog.showModal(); }
   /** Command. Stop all channels before closing. */
   async function close() { await stop(); dialog.close(); }
   onMount(() => {
@@ -117,8 +116,6 @@
   <div class="control-state" role="status"><span>Independent arm controls</span><span>{keys.filter(busy).length} in use</span></div>
   {#if !independent}<p class="notice">Independent controls are prepared but the running controller has not been updated yet.</p>{/if}
   <button class="stop-control" onclick={stop}>STOP MOVEMENT</button>
-  <div class="switch-row"><div><strong>Workspace clear</strong><small>I can see the arm path and reach the physical power stop.</small></div>
-    <button class="switch" role="switch" aria-checked={confirmed} aria-label="Confirm operator and workspace clearance" onclick={() => { confirmed = !confirmed; if (!confirmed) stop(); }}><span></span></button></div>
   <details class="preset-section" aria-label="Arm position presets">
     <summary class="section-title"><h3>Position presets</h3><span>4 arms / 8 seconds <span class="section-chevron" aria-hidden="true">›</span></span></summary>
     <div class="preset-grid">

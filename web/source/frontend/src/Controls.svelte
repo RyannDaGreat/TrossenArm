@@ -108,8 +108,8 @@
   function confirmOverride() { const key = overrideKey, pair = retryPair(key), skipPose = key.includes('_') || message(key).startsWith('Use Up on '); cancelOverride(); if (pair) start(pair, skipPose); }
   /** Command. Open the robot controls dialog. */
   function open() { dialog.showModal(); }
-  /** Command. Close immediately and request all channel stops. */
-  async function close() { cancelOverride(); dialog.close(); await stop(); }
+  /** Command. Hide controls without changing movement or heartbeat timers. */
+  function close() { cancelOverride(); dialog.close(); }
   /** Command. Dismiss clicks on the backdrop outside the dialog bounds. */
   function backdrop(event) {
     if (event.target !== dialog) return;
@@ -131,7 +131,8 @@
 </script>
 
 
-<button class="control-launch" onclick={open}>Robot controls</button>
+<button class="control-launch" onclick={stop}>Stop all robots</button>
+<button class="control-launch" class:controls-active={keys.some(busy)} onclick={open}>Robot controls{keys.some(busy) ? ' · ACTIVE' : ''}</button>
 <dialog bind:this={dialog} class="control-modal" onclick={backdrop} oncancel={(event) => { event.preventDefault(); close(); }}>
   <header><div><p class="eyebrow">TROSSEN / OPERATOR CONTROL</p><h2>Choose a movement.</h2></div><button class="icon-button" onclick={close} aria-label="Close robot controls">×</button></header>
   <div class="control-state" role="status"><span>Independent arm controls</span><span>{keys.filter(busy).length} in use</span></div>
@@ -185,7 +186,7 @@
     </div>
   </details>
   <details class="limit-details"><summary>Movement limits and stopping</summary>
-    <p class="notice">Both puppet pairs can follow at once. Up moves are independent; stop the matching puppet pair before raising either of its arms. Each card stops its own movement. STOP MOVEMENT, closing this panel, leaving the page, or losing focus stops all channels. Each channel also stops when its browser heartbeat expires.</p>
+    <p class="notice">Both puppet pairs can follow at once. Up moves are independent; stop the matching puppet pair before raising either of its arms. Each card stops its own movement. STOP MOVEMENT, Stop all robots, leaving the page, or losing focus stops all channels. Closing this panel leaves movement running. Each channel also stops when its browser heartbeat expires.</p>
     <p class="notice">Click a pair’s stopwatch to remove its 60-second session limit. Puppet mode approaches your hand position at up to 29°/s and 20 mm/s gripper speed, within controller limits. Up resets the wrists and opens the gripper. {presets?.arms?.follower_right?.heading?.startsWith('Align') ? 'It also sets matching base angles for each pair.' : 'The running controller still preserves base heading; Up cannot correct a base mismatch until the controller update is loaded.'}</p>
     <p class="notice">These controls do not detect obstacles. Use the physical power stop if idle cannot be confirmed.</p>
   </details>

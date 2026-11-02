@@ -133,15 +133,20 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 
 ## 40 — Right velocity fault after 3× trial
 - [x] Inspect current status and vendor recovery interface without motion or fault clearing.
-- [ ] Determine whether right-pair reconnect recovers; no recovery attempted in this read-only diagnosis.
+- [x] Ordinary reconnect failed; explicit controller reset subsequently succeeded.
 - [ ] Diagnose actual velocity overshoot; 3× target-step cap is not a physical speed guarantee.
 
 ## 41 — Red controller LED and all arms Up
 - [x] Vendor LED documentation: solid red means runtime error with brake-on; flashing red means startup error; green means healthy idle.
-- [ ] Recover right pair without fault clear, then execute authorized Up and verify fresh endpoints. Report any controller rejection.
+- [x] Ordinary reconnect failed; later explicit reset authorization recovered right pair and all four Up verified.
 - [ ] Explain in chat and send requested short English speech.
 - [x] Save pre-fix state441f77e, demonstrate delayed-step regression, apply one-line cap and pass offline tests.
-- [ ] Deploy speed-step fix and physically compare; current server still uses previous code.
+- [x] Deploy speed-step cap dce9d69. Physical following comparison remains pending.
 - [x] Right reconnect attempted without clearing errors; same controller fault persists, right Up unavailable.
 - [x] Raise leader_left and follower_left; two fresh endpoint/idle/error checks pass.
-- [ ] Raise right pair after controller recovery; reconnect failed again, no fault cleared. Do not claim all four Up.
+- [x] Right pair recovered with explicitly authorized reset; both right Up moves completed and all four verified.
+
+## 42 — Explicit error reset and top button
+- [x] Implement and test top Clear error confirmation and explicit sole-owner reset; ordinary reconnect never clears errors.
+- [x] Deploy, reset right pair as authorized, verify fresh idle/no-error feedback.
+- [x] Complete outstanding right-arm Up; two fresh all-four endpoint/idle/no-error checks passed.

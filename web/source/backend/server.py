@@ -4,6 +4,7 @@ from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 import logging
+import runpy
 from pathlib import Path
 import struct
 import threading
@@ -404,5 +405,7 @@ async def preset_control(body: PresetRequest, request: Request):
         raise HTTPException(409, str(error)) from error
     return hub.presets.snapshot()
 
+
+app.mount("/recordings", runpy.run_path(str(Path(__file__).resolve().parents[3] / "recording-viewer/server.py"))["app"])
 
 app.mount("/", StaticFiles(directory=Path(__file__).parents[1] / "frontend/dist", html=True), name="frontend")

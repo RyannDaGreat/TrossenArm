@@ -164,8 +164,13 @@ class LeftPair:
                 raise ValueError("Unknown puppet action")
             self.sequences[client] = sequence
 
-    def reconnect(self):
-        """Command. Replace an exited owner with fresh disarmed connections; never clear faults."""
+    def reconnect(self, clear_error=False):
+        """
+        Command. Replace an exited owner with fresh disarmed connections.
+
+        Args: clear_error: explicit operator request to reset controller faults.
+        Returns: None; reconnect(True) starts reset and verifies idle without following.
+        """
         with self.lock:
             if self.stop.is_set() or self.owner_thread is None or self.owner_thread.is_alive():
                 raise ValueError("Owner still running or stopping; reconnect waits for cleanup")
@@ -175,7 +180,7 @@ class LeftPair:
             self.client, self.stop_pending = None, False
             self.generation += 1
             self.set_state(mode="connecting", active=False, error=None, limited=[], stop_confirmed=False)
-            self.owner_thread = threading.Thread(target=self.run, daemon=True)
+            self.owner_thread = threading.Thread(target=self.run, args=(clear_error,), daemon=True)
             self.owner_thread.start()
 
     def snapshot(self):
@@ -309,10 +314,11 @@ class LeftPair:
             self.sdk(role, method, *args)
         return leader_ref, reference, bounds
 
-    def run(self):
+    def run(self, clear_error=False):
         """
         Command. Own the left pair until shutdown/fault; following persists until explicit stop, session expiry, or controller failure.
 
+        Args: clear_error: explicitly reset errors during this connection only.
         Returns: None after follower-first stop/cleanup. Faults never auto-resume.
         """
         self.owner_thread = threading.current_thread()
@@ -321,7 +327,7 @@ class LeftPair:
             for role, ip, preset in ((self.leader, "192.168.1.3" if self.side == "left" else "192.168.1.2", arm.StandardEndEffector.wxai_v0_leader),
                                      (self.follower, "192.168.1.5" if self.side == "left" else "192.168.1.4", arm.StandardEndEffector.wxai_v0_follower)):
                 self.drivers[role] = arm.TrossenArmDriver()
-                self.sdk(role, "configure", arm.Model.wxai_v0, preset, ip, False, 5.0)
+                self.sdk(role, "configure", arm.Model.wxai_v0, preset, ip, clear_error, 5.0)
             for role in self.stop_order:
                 if self.sdk(role, "get_error_information") != "No error":
                     raise RuntimeError(f"{role}: controller reports an error; reconnect does not clear it")

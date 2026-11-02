@@ -354,7 +354,7 @@ class PuppetRequest(BaseModel):
     side: Literal["left", "right"] = "left"
     override_pose: bool = Field(default=False, strict=True)
     speed_multiplier: float = Field(default=3, ge=1, le=3, allow_inf_nan=False, strict=True)
-    action: Literal["arm", "stop", "disarm", "unlimited", "reconnect"]
+    action: Literal["arm", "stop", "disarm", "unlimited", "reconnect", "clear_error"]
     client: str = Field(min_length=8, max_length=80)
     sequence: int = Field(ge=1)
 
@@ -371,8 +371,8 @@ async def puppet_control(body: PuppetRequest, request: Request):
         raise HTTPException(403, "Use controls from this dashboard origin")
     try:
         pair = hub.pair if body.side == "left" else hub.right_pair
-        if body.action == "reconnect":
-            pair.reconnect()
+        if body.action in ("reconnect", "clear_error"):
+            pair.reconnect(clear_error=body.action == "clear_error")
         else:
             pair.request(body.action, body.client, body.sequence, override_pose=body.override_pose, speed_multiplier=body.speed_multiplier)
     except ValueError as error:

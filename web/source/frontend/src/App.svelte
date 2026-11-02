@@ -8,6 +8,28 @@
   let status = $state(null);
   let error = $state('');
   let updated = $state(0);
+  let resetting = $state(false);
+  let resetError = $state('');
+  const resetClient = 'clear-error-header';
+  let resetSequence = 0;
+  const failedPairs = $derived(['left', 'right'].filter(side =>
+    (side === 'left' ? status?.puppet : status?.puppet_right)?.can_reconnect));
+  /** Command. Confirm reported faults and request disarmed controller resets. @returns {Promise<void>} @example clearError() // queues reset; does not start following */
+  async function clearError() {
+    const sides = [...failedPairs];
+    const details = sides.map(side => `${side}: ${(side === 'left' ? status.puppet : status.puppet_right).error}`).join('\n\n');
+    if (!window.confirm(`Clear controller errors and reconnect? Following will stay off.\n\n${details}`)) return;
+    resetting = true; resetError = '';
+    try {
+      for (const side of sides) {
+        const response = await fetch('/api/puppet', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ side, action: 'clear_error', client: resetClient, sequence: ++resetSequence }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || `Reset HTTP ${response.status}`);
+      }
+    } catch (failure) { resetError = String(failure); console.error(failure); }
+    finally { resetting = false; }
+  }
   const roles = ['top', 'bottom', 'left', 'right'];
   onMount(() => {
     let active = true;
@@ -33,8 +55,13 @@
 <svelte:head><meta name="description" content="Four live robot cameras and encoder-driven WXAI geometry." /></svelte:head>
 <header class="masthead">
   <div><p class="eyebrow">TROSSEN / LAB OBSERVATORY</p><h1>See what the robots see.</h1></div>
-  <div class="connection"><a class="control-launch" href="/recordings/">Recordings</a><HttpsLink /><Controls state={status?.puppet} rightState={status?.puppet_right} presets={status?.presets} arms={status?.arms} /></div>
+  <div class="connection"><button class="control-launch" disabled={resetting || !failedPairs.length} onclick={clearError}>Clear error</button><a class="control-launch" href="/recordings/">Recordings</a><HttpsLink /><Controls state={status?.puppet} rightState={status?.puppet_right} presets={status?.presets} arms={status?.arms} /></div>
 </header>
+{#if resetError}<p class="error-banner" role="alert">{resetError}</p>{/if}
+{#each ['left', 'right'] as side}
+  {@const pair = side === 'left' ? status?.puppet : status?.puppet_right}
+  {#if pair?.error}<p class="error-banner" role="alert">{side}: {pair.error}</p>{/if}
+{/each}
 {#if error}<p class="error-banner">{error} · Last update {updated ? new Date(updated).toLocaleTimeString() : 'none'}</p>{/if}
 <Recording />
 <main>

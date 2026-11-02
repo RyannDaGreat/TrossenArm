@@ -5,7 +5,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 export UV_CACHE_DIR="$ROOT/agents/.scratchpad/uv-cache"
 export UV_PYTHON_INSTALL_DIR="$ROOT/agents/.scratchpad/uv-python"
-PORT="${TROSSEN_WEB_PORT:-28347}"
+PORT="${TROSSEN_WEB_PORT:-80}"
 HOST="${TROSSEN_WEB_HOST:-127.0.0.1}"
 set --
 SCHEME=http

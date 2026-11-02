@@ -371,7 +371,8 @@ async def puppet_control(body: PuppetRequest, request: Request):
     Returns: Current pair state, e.g. mode='ready', enabled=True after arming.
     """
     if (request.client.host not in ("127.0.0.1", "::1") or request.url.hostname != "127.0.0.1"
-            or request.headers.get("origin") != f"http://127.0.0.1:{request.url.port}"):
+            or request.url.scheme != "http"
+            or request.headers.get("origin") != str(request.base_url).rstrip("/")):
         raise HTTPException(403, "Controls require this local dashboard origin")
     try:
         pair = hub.pair if body.side == "left" else hub.right_pair
@@ -397,7 +398,8 @@ class PresetRequest(BaseModel):
 async def preset_control(body: PresetRequest, request: Request):
     """Command. Queue same-origin preset intent. Args: body, request: HTTP input. Returns: Preset state."""
     if (request.client.host not in ("127.0.0.1", "::1") or request.url.hostname != "127.0.0.1"
-            or request.headers.get("origin") != f"http://127.0.0.1:{request.url.port}"):
+            or request.url.scheme != "http"
+            or request.headers.get("origin") != str(request.base_url).rstrip("/")):
         raise HTTPException(403, "Controls require this local dashboard origin")
     try:
         hub.presets.request(body.action, body.client, body.sequence, body.role)

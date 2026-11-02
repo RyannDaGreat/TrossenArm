@@ -19,11 +19,10 @@ from fastapi.staticfiles import StaticFiles
 import trossen_arm as arm
 
 import robot_camera
-from geometry import forward
 from puppet import LeftPair
 from presets import PresetGroup
-from recording import Recorder, clocks, recording_routes
-from raw_telemetry import read_raw_telemetry, UNITS
+from recording import clocks, recording_routes
+from telemetry import TelemetryWorker, SnapshotRecorder, capture_snapshot
 
 LOGGER = logging.getLogger("observatory")
 WIDTH, HEIGHT, FPS = 640, 480, 30
@@ -77,9 +76,11 @@ class Observatory:
     def __init__(self):
         """Command. Create stop state and empty telemetry, without opening hardware."""
         self.stop = threading.Event()
-        self.recorder = Recorder(Path("data/recordings"))
+        self.recorder = SnapshotRecorder(Path("data/recordings"))
+        self.processing = TelemetryWorker(self.recorder, {})
+        self.capture_cache = {}
         self.feeds = {}
-        self.arms = {}
+        self.arms = self.processing.arms
         self.threads = []
         self.presets = PresetGroup(self.stop)
         self.pair = LeftPair(self.stop, self.publish, self.presets)
@@ -95,6 +96,7 @@ class Observatory:
             self.launch(self.encode, role, feed)
         for role, ip in ARMS.items():
             self.arms[role] = {"ip": ip, "error": None, "ready": False}
+        self.launch(self.processing.run)
         self.launch(self.pair.run)
         self.launch(self.right_pair.run)
 
@@ -166,29 +168,15 @@ class Observatory:
 
     def publish(self, role, driver):
         """
-        Command. Publish one owner's current joint/FK telemetry after consistency checks.
+        Command. Copy SDK values on their sole owner; queue FK, display and recording work.
 
         Args: role (str): arm label; driver: exclusively owned connected SDK instance.
-        Returns: None; writes (9,3) XYZ frame origins and (4,4) tool transform into arms[role].
+        Returns: None; worker builds (9,3) XYZ origins and (4,4) transforms; faults return to owner.
         """
-        joints = list(driver.get_arm_positions())
-        points, tool = forward(joints)
-        controller = list(driver.get_cartesian_positions())
-        difference = max(abs(a-b) for a, b in zip(tool[:3, 3], controller[:3]))
-        error = driver.get_error_information()
-        if error != "No error":
-            raise RuntimeError(error)
-        if difference > 0.005:
-            raise RuntimeError(f"FK/controller mismatch {difference:.4f} meters")
-        self.arms[role] = {"ip": ARMS[role], "ready": True, "error": None, "at": time.monotonic(),
-            "joints": joints, "gripper": driver.get_gripper_position(),
-            "modes": [str(mode).split(".")[-1] for mode in driver.get_modes()],
-            "points": points.tolist(), "tool": tool.tolist(), "fk_error_m": difference,
-            "limits": [{"min": limit.position_min, "max": limit.position_max}
-                       for limit in driver.get_joint_limits()[:6]]}
-
-        if self.recorder.session and self.recorder.session["active"]:
-            self.recorder.submit("robot", role, {**self.arms[role], "raw": read_raw_telemetry(driver), "units": UNITS})
+        self.processing.check(role, id(driver))
+        pair = self.pair if role.endswith("left") else self.right_pair
+        sample = capture_snapshot(role, driver, self.capture_cache, pair.snapshot())
+        self.processing.submit(sample)
 
     def telemetry(self, role, ip):
         """
@@ -265,10 +253,16 @@ class Observatory:
             self.recorder.stop()
         self.stop.set()
         owners = [pair.owner_thread for pair in (self.pair, self.right_pair) if pair.owner_thread]
-        for thread in dict.fromkeys([*self.threads, *owners]):
+        for thread in dict.fromkeys(owners):
             thread.join(timeout=20)
             if thread.is_alive():
-                LOGGER.error("Worker %s did not stop within 20 seconds", thread.name)
+                LOGGER.error("Owner %s did not stop within 20 seconds", thread.name)
+        self.processing.close()
+        for thread in self.threads:
+            if thread not in owners:
+                thread.join(timeout=20)
+                if thread.is_alive():
+                    LOGGER.error("Worker %s did not stop within 20 seconds", thread.name)
 
 
 hub = Observatory()

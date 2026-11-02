@@ -119,3 +119,8 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 - [x] Headset identity, preview and compact recording counters checked.
 - [x] Intranet controls tested, server restarted and live recording checked.
 
+
+## 38 — Isolated telemetry experiment
+- [x] Tag d75449d October-stable.
+- [ ] Apply only telemetry processing worker, verify unchanged control code, test worker and lifecycle.
+- [ ] Restart, raise all four arms, verify endpoints and speak completion.

@@ -93,8 +93,14 @@
   }
   /** Command. Open the robot controls dialog. */
   function open() { dialog.showModal(); }
-  /** Command. Stop all channels before closing. */
-  async function close() { await stop(); dialog.close(); }
+  /** Command. Close immediately and request all channel stops. */
+  async function close() { dialog.close(); await stop(); }
+  /** Command. Dismiss clicks on the backdrop outside the dialog bounds. */
+  function backdrop(event) {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
+  }
   onMount(() => {
     /** Command. Queue per-channel stop beacons; independent heartbeat deadlines remain active. */
     function leaving() {
@@ -111,7 +117,7 @@
 
 
 <button class="control-launch" onclick={open}>Robot controls</button>
-<dialog bind:this={dialog} class="control-modal" oncancel={(event) => { event.preventDefault(); close(); }}>
+<dialog bind:this={dialog} class="control-modal" onclick={backdrop} oncancel={(event) => { event.preventDefault(); close(); }}>
   <header><div><p class="eyebrow">TROSSEN / OPERATOR CONTROL</p><h2>Choose a movement.</h2></div><button class="icon-button" onclick={close} aria-label="Close robot controls">×</button></header>
   <div class="control-state" role="status"><span>Independent arm controls</span><span>{keys.filter(busy).length} in use</span></div>
   {#if !independent}<p class="notice">Independent controls are prepared but the running controller has not been updated yet.</p>{/if}

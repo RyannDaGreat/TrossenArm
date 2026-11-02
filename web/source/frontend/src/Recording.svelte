@@ -2,7 +2,6 @@
   import { onMount } from 'svelte';
   import { createCapture, identity, request } from './recording.js';
   import './recording.css';
-  import HttpsLink from './HttpsLink.svelte';
   const POLL_MS = 1000;
   const secure = window.isSecureContext;
   let status = $state(null), error = $state(''), busy = $state(false), name = $state('');
@@ -80,7 +79,7 @@
     <button disabled={sensorEnabled || busy} onclick={enableSensors}>{sensorEnabled ? 'Motion sensors enabled' : 'Enable motion sensors'}</button>
     {/if}
     <button disabled={!secure || !xrSupported || !status?.active || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR / record pose'}</button>
-    {#if !secure}<span>VR unavailable over HTTP</span><HttpsLink />{:else if !xrSupported}<span>VR unavailable in this browser</span>{/if}
+    {#if !secure}<span>VR unavailable over HTTP</span>{:else if !xrSupported}<span>VR unavailable in this browser</span>{/if}
   </div>
   {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open. Starting another session closes uploads for this session.</p>{/if}
   {#if status?.dropped_records}<p class="error-banner" role="alert">Dropped recording records: {status.dropped_records}. This session is incomplete.</p>{/if}

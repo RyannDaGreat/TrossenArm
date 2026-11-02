@@ -333,3 +333,6 @@ Experiment deployed as 855e0c8: only server.py and telemetry.py change product b
 
 ## Operator-approved safe telemetry baseline
 Operator: “This works fine. Get to commit it and in the label put safe in the commit. This worked.” The deployed 855e0c8 telemetry experiment is approved after operator testing. Preserve October-stable unchanged.
+
+## Isolated follower speed experiment
+User requests up to three times current maximum speed, then all four Up and spoken readiness. Per-pair selector 1×/2×/3× is applied at next engagement; default3 for this experiment. Multiply baseline proximal0.5rad/s, wrist1.5rad/s, gripper0.06m/s by selected factor, capped at factory velocity_max. Keep50Hz loop,60ms horizon, feedback-anchored targets, telemetry worker and all guards unchanged. These are target-step caps, not a guarantee of threefold measured velocity or eliminated lag. No auto-following. Controls unavailable for speed edits during engagement/pending start; server snapshots report configured factor.

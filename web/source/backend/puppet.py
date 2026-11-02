@@ -17,6 +17,7 @@ DISTAL_SPEED_MULTIPLIER = 3
 WRIST_SPEED_RAD_S = SPEED_RAD_S * DISTAL_SPEED_MULTIPLIER
 GRIPPER_SPEED_M_S = 0.02 * DISTAL_SPEED_MULTIPLIER
 TARGET_HORIZON_SECONDS = 3 / LOOP_HZ
+DEFAULT_SPEED_MULTIPLIER = 3
 INITIAL_BOUND_OFFSET_RAD = 0.002
 UPRIGHT_TOLERANCE_RAD = 0.06
 ALIGNMENT_TOLERANCE_RAD = 0.06
@@ -46,6 +47,29 @@ def limited_target(current, leader, bounds, speeds, dt):
         step = speed*dt
         result.append(max(lo, min(hi, previous+max(-step, min(bounded-previous, step)))))
     return result, limited
+
+
+def follower_speeds(maxima, multiplier):
+    """
+    Pure function. Scale baseline target-step speeds, capped by factory maxima.
+
+    Args:
+        maxima: Seven positive factory speeds, six rad/s then gripper m/s.
+        multiplier: Finite factor from 1 to 3.
+    Returns:
+        Seven capped speeds in the same units.
+    Examples:
+        >>> follower_speeds([2.0]*6 + [0.1], 3)
+        [1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 0.1]
+        >>> follower_speeds([10.0]*7, 1)
+        [0.5, 0.5, 0.5, 1.5, 1.5, 1.5, 0.06]
+    """
+    if isinstance(multiplier, bool) or not math.isfinite(multiplier) or not 1 <= multiplier <= 3:
+        raise ValueError("Follower speed multiplier must be between 1 and 3")
+    if len(maxima) != 7 or any(not math.isfinite(v) or v <= 0 for v in maxima):
+        raise ValueError("Invalid follower velocity limits")
+    baseline = [SPEED_RAD_S]*3 + [WRIST_SPEED_RAD_S]*3 + [GRIPPER_SPEED_M_S]
+    return [min(speed*multiplier, maximum) for speed, maximum in zip(baseline, maxima)]
 
 
 class ControlDeadline(RuntimeError):
@@ -82,6 +106,7 @@ class LeftPair:
         self.enabled = False
         self.unlimited = False
         self.override_pose = False
+        self.speed_multiplier = DEFAULT_SPEED_MULTIPLIER
         self.client = None
         self.sequences = {}
         self.generation = 0
@@ -92,14 +117,17 @@ class LeftPair:
         self.state = {"mode": "connecting", "enabled": False, "active": False, "error": None,
                       "stop_confirmed": False, "grippers": "absolute opening", "mapping": "absolute joint positions"}
 
-    def request(self, action, client, sequence, override_pose=False):
+    def request(self, action, client, sequence, override_pose=False, speed_multiplier=DEFAULT_SPEED_MULTIPLIER):
         """
         Command. Queue ordered server-session actions; any dashboard may stop; never call hardware here.
 
         Args: action: arm/unlimited/stop/disarm; client: owner token; sequence: increasing integer.
             override_pose: explicit one-engagement consent to skip upright/alignment preparation.
+            speed_multiplier: Next engagement target-step speed factor, from 1 to 3.
         Returns: None; request('stop', token, 4) latches a stop until the owner confirms idle.
         """
+        if action == "arm":
+            follower_speeds([1.0]*7, speed_multiplier)
         if override_pose and action != "arm":
             raise ValueError("Pose override applies only to a new engagement")
         with self.lock:
@@ -124,6 +152,7 @@ class LeftPair:
                 if self.state["mode"] != "ready" or self.enabled:
                     raise ValueError("Cannot rearm until the previous engagement stops")
                 self.override_pose = override_pose
+                self.speed_multiplier = speed_multiplier
                 self.client, self.enabled = client, True
                 self.unlimited = False
                 self.generation += 1
@@ -152,7 +181,7 @@ class LeftPair:
     def snapshot(self):
         """Query. Return a state copy; active=None explicitly means stop is unconfirmed."""
         with self.lock:
-            return {**self.state, "enabled": self.enabled, "stop_pending": self.stop_pending, "unlimited": self.unlimited, "can_reconnect": self.owner_thread is not None and not self.owner_thread.is_alive()}
+            return {**self.state, "speed_multiplier": self.speed_multiplier, "enabled": self.enabled, "stop_pending": self.stop_pending, "unlimited": self.unlimited, "can_reconnect": self.owner_thread is not None and not self.owner_thread.is_alive()}
 
     def set_state(self, **values):
         """
@@ -264,7 +293,7 @@ class LeftPair:
                 raise StartNotReady(f"Use Up on both {self.side} arms first: upright, wrists reset, grippers open")
         if not self.override_pose and any(abs(a-b) > ALIGNMENT_TOLERANCE_RAD for a,b in zip(leader_ref[:6], raw[:6])):
             raise StartNotReady(f"Use Up on BOTH {self.side} arms to match base angles before enabling puppet mode")
-        self.speeds = [min(SPEED_RAD_S if i < 3 else WRIST_SPEED_RAD_S if i < 6 else GRIPPER_SPEED_M_S, limit.velocity_max) for i,limit in enumerate(limits)]
+        self.speeds = follower_speeds([limit.velocity_max for limit in limits], self.speed_multiplier)
         self.feedback_bounds = [(v.position_min-v.position_tolerance, v.position_max+v.position_tolerance) for v in limits]
         self.velocity_bounds = [v.velocity_max+v.velocity_tolerance for v in limits]
         if any(not math.isfinite(v) or v <= 0 for v in self.speeds+self.velocity_bounds):

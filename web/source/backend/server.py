@@ -353,6 +353,7 @@ class PuppetRequest(BaseModel):
     """Validated intent; never contains arbitrary joint targets or controller addresses."""
     side: Literal["left", "right"] = "left"
     override_pose: bool = Field(default=False, strict=True)
+    speed_multiplier: float = Field(default=3, ge=1, le=3, allow_inf_nan=False, strict=True)
     action: Literal["arm", "stop", "disarm", "unlimited", "reconnect"]
     client: str = Field(min_length=8, max_length=80)
     sequence: int = Field(ge=1)
@@ -373,7 +374,7 @@ async def puppet_control(body: PuppetRequest, request: Request):
         if body.action == "reconnect":
             pair.reconnect()
         else:
-            pair.request(body.action, body.client, body.sequence, override_pose=body.override_pose)
+            pair.request(body.action, body.client, body.sequence, override_pose=body.override_pose, speed_multiplier=body.speed_multiplier)
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
     return pair.snapshot()

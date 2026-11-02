@@ -6,6 +6,7 @@
   let dialog, confirmation;
   let overrideKey = $state(null);
   let dismissed = $state({});
+  let speedMultipliers = $state({left: 3, right: 3});
   const jointNames = ['Base yaw', 'Shoulder', 'Elbow', 'Wrist pitch', 'Wrist yaw', 'Tool roll', 'Gripper'];
   const heartbeatMs = 100, requestTimeoutMs = 1500;
   const choices = [{ role: 'follower_left', title: 'Left follower up', number: '01' }, { role: 'follower_right', title: 'Right follower up', number: '02' }, { role: 'leader_left', title: 'Left leader up', number: '03' }, { role: 'leader_right', title: 'Right leader up', number: '04' }];
@@ -39,7 +40,7 @@
   function endpoint(key) { return `/api/${key.includes('_') ? 'presets' : 'puppet'}`; }
   /** Command. Send one channel's intent and preserve the original rejection reason. */
   async function send(key, action, overridePose = false, preset = 'up') {
-    const response = await fetch(endpoint(key), {method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(requestTimeoutMs), body:JSON.stringify({...body(key, action), ...(key.includes('_') && action === 'start' ? {preset} : {}), ...(!key.includes('_') && action === 'arm' ? {override_pose: overridePose} : {})})});
+    const response = await fetch(endpoint(key), {method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(requestTimeoutMs), body:JSON.stringify({...body(key, action), ...(key.includes('_') && action === 'start' ? {preset} : {}), ...(!key.includes('_') && action === 'arm' ? {override_pose: overridePose, speed_multiplier: speedMultipliers[key]} : {})})});
     const result = await response.json();
     if (!response.ok) {
       let reason = result.detail;
@@ -193,6 +194,11 @@
           <svg viewBox="0 0 160 150" aria-hidden="true"><path class="preset-guide" d="M12 125H148M69 65H94M86 57L94 65L86 73"/><path class="preset-arm" d="M15 125H55M35 125V96L24 63L35 36V21M26 13V21H44V13M105 125H145M125 125V96L114 63L125 36V21M116 13V21H134V13"/><circle cx="35" cy="96" r="5"/><circle cx="24" cy="63" r="5"/><circle cx="125" cy="96" r="5"/><circle cx="114" cy="63" r="5"/></svg>
           <strong>Move the {choice} arm by hand.</strong>
           <small>Its follower copies all six joints and the gripper. Use Up first, or confirm Override to follow from the current pose.</small>
+          <label>Follower maximum speed
+            <select aria-label={`${choice} follower maximum speed`} bind:value={speedMultipliers[choice]} disabled={busy(choice)}>
+              {#each [1, 2, 3] as factor}<option value={factor}>{factor}×</option>{/each}
+            </select>
+          </label>
           <div class="switch-row">
             <span>{running ? 'Following' : 'Enable puppet mode'}</span>
             {#if running}<Stopwatch remaining={state?.remaining_s ?? 60} unlimited={!!state?.unlimited} onclick={() => unlimited(choice)} />{/if}

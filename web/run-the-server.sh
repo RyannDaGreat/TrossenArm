@@ -6,7 +6,7 @@ cd "$ROOT"
 export UV_CACHE_DIR="$ROOT/agents/.scratchpad/uv-cache"
 export UV_PYTHON_INSTALL_DIR="$ROOT/agents/.scratchpad/uv-python"
 PORT="${TROSSEN_WEB_PORT:-80}"
-HOST="${TROSSEN_WEB_HOST:-127.0.0.1}"
+HOST="${TROSSEN_WEB_HOST:-0.0.0.0}"
 set --
 SCHEME=http
 if [[ -n "${TROSSEN_WEB_SSL_CERTFILE:-}" || -n "${TROSSEN_WEB_SSL_KEYFILE:-}" ]]; then

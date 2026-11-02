@@ -365,15 +365,13 @@ class PuppetRequest(BaseModel):
 @app.post("/api/puppet")
 async def puppet_control(body: PuppetRequest, request: Request):
     """
-    Command. Accept same-origin loopback operator intent for the sole paired owner.
+    Command. Accept same-origin intranet operator intent for the sole paired owner.
 
     Args: body: action/client token; request: HTTP context.
     Returns: Current pair state, e.g. mode='ready', enabled=True after arming.
     """
-    if (request.client.host not in ("127.0.0.1", "::1") or request.url.hostname != "127.0.0.1"
-            or request.url.scheme != "http"
-            or request.headers.get("origin") != str(request.base_url).rstrip("/")):
-        raise HTTPException(403, "Controls require this local dashboard origin")
+    if request.headers.get("origin") != str(request.base_url).rstrip("/"):
+        raise HTTPException(403, "Use controls from this dashboard origin")
     try:
         pair = hub.pair if body.side == "left" else hub.right_pair
         if body.action == "reconnect":
@@ -397,10 +395,8 @@ class PresetRequest(BaseModel):
 @app.post("/api/presets")
 async def preset_control(body: PresetRequest, request: Request):
     """Command. Queue same-origin preset intent. Args: body, request: HTTP input. Returns: Preset state."""
-    if (request.client.host not in ("127.0.0.1", "::1") or request.url.hostname != "127.0.0.1"
-            or request.url.scheme != "http"
-            or request.headers.get("origin") != str(request.base_url).rstrip("/")):
-        raise HTTPException(403, "Controls require this local dashboard origin")
+    if request.headers.get("origin") != str(request.base_url).rstrip("/"):
+        raise HTTPException(403, "Use controls from this dashboard origin")
     try:
         hub.presets.request(body.action, body.client, body.sequence, body.role)
     except ValueError as error:

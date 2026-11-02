@@ -1,0 +1,13 @@
+[
+  {
+    "servo_id": 0,
+    "target": 119.21,
+    "angles": [
+      119.09,
+      110.66,
+      60.32
+    ],
+    "moving": false,
+    "feedback_available": true
+  }
+]

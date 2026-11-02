@@ -1,0 +1,68 @@
+[
+  {
+    "identity": {
+      "device_type": "SwiftPro",
+      "hardware_version": "3.3.1",
+      "firmware_version": "3.2.0",
+      "api_version": "3.2.0",
+      "device_unique": "D43639D85CBF"
+    },
+    "power": true,
+    "angles": [
+      15.03,
+      105.82,
+      7.15
+    ],
+    "position": [
+      48.93,
+      -182.23,
+      148.98
+    ],
+    "moving": false,
+    "pump": 0
+  },
+  {
+    "identity": {
+      "device_type": "SwiftPro",
+      "hardware_version": "3.3.1",
+      "firmware_version": "3.2.0",
+      "api_version": "3.2.0",
+      "device_unique": "D43639D85CBF"
+    },
+    "power": true,
+    "angles": [
+      15.03,
+      105.82,
+      7.15
+    ],
+    "position": [
+      48.93,
+      -182.23,
+      148.98
+    ],
+    "moving": false,
+    "pump": 0
+  },
+  {
+    "identity": {
+      "device_type": "SwiftPro",
+      "hardware_version": "3.3.1",
+      "firmware_version": "3.2.0",
+      "api_version": "3.2.0",
+      "device_unique": "D43639D85CBF"
+    },
+    "power": true,
+    "angles": [
+      15.03,
+      105.82,
+      7.15
+    ],
+    "position": [
+      48.93,
+      -182.23,
+      148.98
+    ],
+    "moving": false,
+    "pump": 0
+  }
+]

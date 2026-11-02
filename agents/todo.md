@@ -130,3 +130,8 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 - [x] Add independent 1×/2×/3× follower maximum speed choice, default 3× for this experiment, selected before engagement.
 - [x] Verify caps and unchanged timing, deploy, raise all arms; spoken readiness prepared.
 - [ ] Operator compare 1× versus 3× following; measured speed and smoothness not yet established.
+
+## 40 — Right velocity fault after 3× trial
+- [x] Inspect current status and vendor recovery interface without motion or fault clearing.
+- [ ] Determine whether right-pair reconnect recovers; no recovery attempted in this read-only diagnosis.
+- [ ] Diagnose actual velocity overshoot; 3× target-step cap is not a physical speed guarantee.

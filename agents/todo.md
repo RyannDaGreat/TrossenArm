@@ -135,3 +135,13 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 - [x] Inspect current status and vendor recovery interface without motion or fault clearing.
 - [ ] Determine whether right-pair reconnect recovers; no recovery attempted in this read-only diagnosis.
 - [ ] Diagnose actual velocity overshoot; 3× target-step cap is not a physical speed guarantee.
+
+## 41 — Red controller LED and all arms Up
+- [x] Vendor LED documentation: solid red means runtime error with brake-on; flashing red means startup error; green means healthy idle.
+- [ ] Recover right pair without fault clear, then execute authorized Up and verify fresh endpoints. Report any controller rejection.
+- [ ] Explain in chat and send requested short English speech.
+- [x] Save pre-fix state441f77e, demonstrate delayed-step regression, apply one-line cap and pass offline tests.
+- [ ] Deploy speed-step fix and physically compare; current server still uses previous code.
+- [x] Right reconnect attempted without clearing errors; same controller fault persists, right Up unavailable.
+- [x] Raise leader_left and follower_left; two fresh endpoint/idle/error checks pass.
+- [ ] Raise right pair after controller recovery; reconnect failed again, no fault cleared. Do not claim all four Up.

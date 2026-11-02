@@ -4,7 +4,8 @@
 | 1 | Backend recording and HTTPS | +398 backend/tools | 6:30 PM target | Integrated; live recording tested; zero-loss TLS retest passed; not pushed; review pending |
 | 2 | Browser capture and controls | +239 frontend | 6:30 PM target | Integrated, build and two-browser tests passed; Safari/XR mocks passed; not pushed; review pending |
 | 3 | Robot sensor inventory | +64 backend | 6:30 PM target | All public output fields recorded; SDK limits documented; not pushed; review pending |
-| 4 | Deployment and handoff | 0 | 6:37 PM | HTTPS deployed; local recording verified; physical headset requires certificate trust and test; ready at 6:36 PM; review pending |
+| 4 | Deployment and handoff | 0 | 6:37 PM | Initial recording implementation verified at 6:36 PM; review pending |
+| 5 | Offline HTTP and concise interface | 0 net frontend/config | This turn — completed 7:06 PM | 84360d4; LAN recording passed, zero external requests/drops/errors; not pushed; review pending |
 
 - [x] Integrate recorder and run HTTP live test: four real cameras/four robot sources, browser synthetic media, zero dropped records.
 - [x] Deploy HTTPS and validate certificates and media decoding.
@@ -104,3 +105,7 @@
 - [ ] Fix stale stop errors, recoverable timing stops, and explicit per-pair reconnect; test owner exclusivity and no automatic motion.
 
 Session handoff: recovery code is saved and mock-tested; deploy/test next session. Rest controls await clarification of the intended pose. Services stopped at operator request.
+## Direct offline HTTP and concise interface
+- [x] Deploy HTTP without TLS; preserve sole motor owner and guards.
+- [x] Remove recording-panel explanatory clutter and hide unsupported device capture controls.
+- [x] Verify LAN page and recording start/stop, then open browser.

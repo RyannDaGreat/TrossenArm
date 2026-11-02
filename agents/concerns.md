@@ -204,3 +204,5 @@ Operator requested push and shutdown within three minutes. Recovery code now kee
 
 
 2026-11-02 isolated telemetry experiment: worker checks passed (400 mock records, zero drops, owner-only SDK calls, overflow accounting, stop-drain barrier, asynchronous FK failure and stale queue propagation, shutdown final publication). Original puppet mock lifecycle passed. No control/preset/frontend/dependency change versus October-stable. Live preflight recording inactive, following active; ordered Stop requested before authorized restart. SDK reads remain serialized; do not claim fully non-blocking sensor acquisition.
+
+2026-11-02 experiment deployment complete: original 50Hz-plus-work owner loop unchanged, no damping or constraints additions. Four-arm Up and two endpoint/status samples passed, largest error 0.013959 rad, four cameras live. Logs agents/.scratchpad/logs/sensor-thread-{test,server,up,verify}.log. Startup SDK retransmission warnings resolved with connected healthy state. Earlier progress estimate +216 corrected to measured +208 net backend lines. Physical puppeteering smoothness not yet tested.

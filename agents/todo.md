@@ -122,5 +122,5 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 
 ## 38 — Isolated telemetry experiment
 - [x] Tag d75449d October-stable.
-- [ ] Apply only telemetry processing worker, verify unchanged control code, test worker and lifecycle.
-- [ ] Restart, raise all four arms, verify endpoints and speak completion.
+- [x] Apply only telemetry processing worker, verify unchanged control code, test worker and lifecycle.
+- [x] Restart, raise all four arms, verify endpoints; completion speech prepared.

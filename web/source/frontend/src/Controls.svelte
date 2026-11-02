@@ -38,8 +38,8 @@
   /** Query. Select the endpoint from the channel, never from the last clicked card. */
   function endpoint(key) { return `/api/${key.includes('_') ? 'presets' : 'puppet'}`; }
   /** Command. Send one channel's intent and preserve the original rejection reason. */
-  async function send(key, action, overridePose = false) {
-    const response = await fetch(endpoint(key), {method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(requestTimeoutMs), body:JSON.stringify({...body(key, action), ...(!key.includes('_') && action === 'arm' ? {override_pose: overridePose} : {})})});
+  async function send(key, action, overridePose = false, preset = 'up') {
+    const response = await fetch(endpoint(key), {method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(requestTimeoutMs), body:JSON.stringify({...body(key, action), ...(key.includes('_') && action === 'start' ? {preset} : {}), ...(!key.includes('_') && action === 'arm' ? {override_pose: overridePose} : {})})});
     const result = await response.json();
     if (!response.ok) {
       let reason = result.detail;
@@ -79,14 +79,14 @@
     } finally { channel.sending = false; }
   }
   /** Command. Start a named channel; delayed responses cannot revive cancelled intent. */
-  async function start(key, overridePose = false) {
+  async function start(key, overridePose = false, preset = 'up') {
     const reason = blocked(key);
     if (reason) { dismissed[key] = null; sessions[key].error = reason; return; }
     const channel = transport[key], session = sessions[key], token = ++channel.generation;
     dismissed[key] = null;
     session.pending = true; session.running = true; session.error = '';
     try {
-      await send(key, key.includes('_') ? 'start' : 'arm', overridePose);
+      await send(key, key.includes('_') ? 'start' : 'arm', overridePose, preset);
       if (channel.generation !== token) { await send(key, 'stop'); return; }
       if (key.includes('_')) {
         await heartbeat(key);
@@ -130,7 +130,7 @@
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
   }
   onMount(() => {
-    /** Command. Stop only bounded Up requests when leaving; puppet sessions belong to the server. */
+    /** Command. Stop only bounded preset requests when leaving; puppet sessions belong to the server. */
     function leaving() {
       for (const key of choices.map(choice => choice.role)) {
         const needed = busy(key);
@@ -154,18 +154,24 @@
   {/each}
   {#if !independent}<p class="notice">Independent controls are prepared but the running controller has not been updated yet.</p>{/if}
   <button class="stop-control" onclick={stop}>STOP MOVEMENT</button>
-  <details class="preset-section" aria-label="Arm position presets">
-    <summary class="section-title"><h3>Position presets</h3><span>4 arms / 8 seconds <span class="section-chevron" aria-hidden="true">›</span></span></summary>
+  {#each ['up', 'rest'] as preset}
+  <details class="preset-section" aria-label={preset === 'up' ? 'Arm position presets' : 'Rest presets'}>
+    <summary class="section-title"><h3>{preset === 'up' ? 'Up' : 'Rest'}</h3><span>4 arms / 8 seconds <span class="section-chevron" aria-hidden="true">›</span></span></summary>
     <div class="preset-grid">
       {#each choices as choice}
+        {@const title = choice.title.replace('up', preset)}
         <div class="arm-preset">
-        <button class="preset-card" class:moving={busy(choice.role)} onclick={() => start(choice.role)} aria-label={choice.title}>
+        <button class="preset-card" class:moving={busy(choice.role)} onclick={() => start(choice.role, false, preset)} aria-label={title}>
           <span class="preset-index">{choice.number} / {choice.role.endsWith('left') ? 'LEFT' : 'RIGHT'}</span>
+          {#if preset === 'rest'}
+          <svg viewBox="0 0 160 150" aria-hidden="true"><path class="preset-guide" d="M25 125H135"/><path class="preset-arm" d="M55 125H105M80 125V98L38 80L91 76L116 90M113 83L120 89L115 97"/><circle cx="80" cy="98" r="5"/><circle cx="38" cy="80" r="5"/><circle cx="91" cy="76" r="4"/></svg>
+          {:else}
           <svg viewBox="0 0 160 150" aria-hidden="true"><path class="preset-guide" d="M25 125H135M80 15V120M70 25L80 15L90 25"/><path class="preset-arm" d="M55 125H105M80 125V96L69 63L80 36V21M71 13V21H89V13"/><circle cx="80" cy="96" r="5"/><circle cx="69" cy="63" r="5"/><circle cx="80" cy="36" r="4"/></svg>
-          <strong>{choice.title} <span>↑</span></strong><small>Tall pose · {stateFor(choice.role)?.heading?.startsWith('Align') ? 'aligns pair bases' : 'keeps current heading'}</small>
-          {#if busy(choice.role)}<progress max="8" value={Math.max(0, 8-(stateFor(choice.role)?.remaining_s ?? 8))} aria-label={`${choice.title} progress`}></progress><small>{stateFor(choice.role)?.mode === 'stopping' ? 'Stopping…' : `${Math.ceil(stateFor(choice.role)?.remaining_s ?? 8)} seconds remaining`}</small>{/if}
+          {/if}
+          <strong>{title} <span>{preset === 'up' ? '↑' : '↓'}</span></strong><small>{preset === 'up' ? 'Tall pose · aligns pair bases' : 'Saved rest pose · includes base rotation'}</small>
+          {#if busy(choice.role)}<progress max="8" value={Math.max(0, 8-(stateFor(choice.role)?.remaining_s ?? 8))} aria-label={`${title} progress`}></progress><small>{stateFor(choice.role)?.mode === 'stopping' ? 'Stopping…' : `${Math.ceil(stateFor(choice.role)?.remaining_s ?? 8)} seconds remaining`}</small>{/if}
         </button>
-        {#if busy(choice.role)}<button class="arm-stop" onclick={() => stopOne(choice.role)} aria-label={`Stop ${choice.title}`}>Stop this arm</button>{/if}
+        {#if busy(choice.role)}<button class="arm-stop" onclick={() => stopOne(choice.role)} aria-label={`Stop ${title}`}>Stop this arm</button>{/if}
         {#if message(choice.role)}<p class="error-banner" role="alert">{message(choice.role)}</p>
           <button onclick={() => dismiss(choice.role)}>Dismiss message</button>
           {#if retryPair(choice.role)}<button onclick={() => askOverride(choice.role)}>Override</button>{/if}
@@ -173,8 +179,9 @@
         </div>
       {/each}
     </div>
-    <p class="notice">Raises one selected arm with its tool pointing vertically up. Up sets the verified north base heading, resets wrist yaw and tool roll, and opens the gripper.</p>
+    <p class="notice">{preset === 'up' ? 'Up sets the north base heading, resets both wrists, and opens the gripper.' : 'Rest returns this arm to your saved shutdown pose, including its base rotation and gripper.'}</p>
   </details>
+  {/each}
   <details class="puppet-section" aria-label="Puppet mode">
     <summary class="section-title"><h3>Puppet mode</h3><span>Choose left or right <span class="section-chevron" aria-hidden="true">›</span></span></summary>
     <div class="preset-grid">
@@ -202,8 +209,8 @@
     </div>
   </details>
   <details class="limit-details"><summary>Movement limits and stopping</summary>
-    <p class="notice">Both puppet pairs can follow at once. Up moves are independent; stop the matching puppet pair before raising either of its arms. Each card stops its own movement. STOP MOVEMENT and Stop all robots stop all channels. Puppet mode keeps running when you switch tabs, close this panel, or leave the page; any dashboard can stop it. Up stops when its browser heartbeat expires or its page loses focus. Controller checks and server shutdown still stop movement.</p>
-    <p class="notice">Click a pair’s stopwatch to remove its 60-second session limit. Puppet mode approaches your hand position at up to 29°/s and 20 mm/s gripper speed, within controller limits. Up resets the wrists and opens the gripper. {presets?.arms?.follower_right?.heading?.startsWith('Align') ? 'It also sets matching base angles for each pair.' : 'The running controller still preserves base heading; Up cannot correct a base mismatch until the controller update is loaded.'}</p>
+    <p class="notice">Both puppet pairs can follow at once. Up and Rest moves are independent; stop the matching puppet pair before moving either of its arms. Each card stops its own movement. STOP MOVEMENT and Stop all robots stop all channels. Puppet mode keeps running when you switch tabs, close this panel, or leave the page; any dashboard can stop it. Up and Rest stop when their browser heartbeat expires or its page loses focus. Controller checks and server shutdown still stop movement.</p>
+    <p class="notice">Click a pair’s stopwatch to remove its 60-second session limit. Puppet mode follows within the configured controller limits. Up resets the wrists and opens the gripper. {presets?.arms?.follower_right?.heading?.startsWith('Align') ? 'It also sets matching base angles for each pair.' : 'The running controller still preserves base heading; Up cannot correct a base mismatch until the controller update is loaded.'}</p>
     <p class="notice">These controls do not detect obstacles. Use the physical power stop if idle cannot be confirmed.</p>
   </details>
 </dialog>

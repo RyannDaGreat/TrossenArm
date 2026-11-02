@@ -388,6 +388,7 @@ async def puppet_control(body: PuppetRequest, request: Request):
 class PresetRequest(BaseModel):
     """Named presets only; arbitrary joint targets and controller addresses are rejected."""
     model_config = {"extra": "forbid"}
+    preset: Literal["up", "rest"] = "up"
     action: Literal["start", "hold", "stop"]
     role: Literal["follower_left", "follower_right", "leader_left", "leader_right"] | None = None
     client: str = Field(min_length=8, max_length=80)
@@ -400,7 +401,7 @@ async def preset_control(body: PresetRequest, request: Request):
     if request.headers.get("origin") != str(request.base_url).rstrip("/"):
         raise HTTPException(403, "Use controls from this dashboard origin")
     try:
-        hub.presets.request(body.action, body.client, body.sequence, body.role)
+        hub.presets.request(body.action, body.client, body.sequence, body.role, body.preset)
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
     return hub.presets.snapshot()

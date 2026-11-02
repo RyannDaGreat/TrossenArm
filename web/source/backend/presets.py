@@ -65,6 +65,66 @@ def up_target(role, current, bounds):
         raise ValueError("Up base heading does not fit the current factory limits")
     return target
 
+# Operator-defined shutdown pose captured 2026-11-01; angles in radians, gripper in meters.
+REST_POSITIONS = {
+    "leader_right": [
+        -1.2125200033187866,
+        0.04940108209848404,
+        0.010872052982449532,
+        0.007057297509163618,
+        -0.01926451548933983,
+        -0.050164032727479935,
+        0
+    ],
+    "leader_left": [
+        1.1713206768035889,
+        0.0020981156267225742,
+        0.006294346414506435,
+        0.027656977996230125,
+        -0.12645913660526276,
+        0.06771191209554672,
+        0.00045562535524368286
+    ],
+    "follower_right": [
+        -1.2129014730453491,
+        0.04901960864663124,
+        0.010490577667951584,
+        0.007057297509163618,
+        -0.01926451548933983,
+        -0.05054550990462303,
+        0
+    ],
+    "follower_left": [
+        1.1709392070770264,
+        0.0020981156267225742,
+        0.006294346414506435,
+        0.02727550081908703,
+        -0.12645913660526276,
+        0.06733043491840363,
+        0.00045220181345939636
+    ]
+}
+
+
+def rest_target(role, bounds):
+    """
+    Pure function. Validate the saved seven-axis Rest pose against current factory limits.
+
+    Args: role: arm role; bounds: seven (minimum, maximum) intervals.
+    Returns: Six radians and one gripper opening in meters.
+    Examples:
+        >>> q = rest_target("leader_right", [(-math.pi, math.pi)]*6 + [(0, 0.04)])
+        >>> round(q[0], 6), q[6]
+        (-1.21252, 0)
+    """
+    if role not in REST_POSITIONS:
+        raise ValueError("Unknown arm role")
+    target = REST_POSITIONS[role][:]
+    if len(bounds) != 7 or not all(math.isfinite(lo) and math.isfinite(hi) and lo < hi and lo <= value <= hi
+                                   for value, (lo, hi) in zip(target, bounds)):
+        raise ValueError("Rest pose does not fit the current factory limits")
+    return target
+
 
 class Released(Exception):
     """Expected stop or loss of live browser intent."""
@@ -99,11 +159,11 @@ class Presets:
         with self.lock:
             return self.state["role"] is not None and (side is None or self.state["role"].endswith("_"+side))
 
-    def request(self, action, client, sequence, role=None):
+    def request(self, action, client, sequence, role=None, preset="up"):
         """
         Command. Queue exclusive browser intent, never hardware calls.
 
-        Args: action: start/hold/stop; client: browser token; sequence: increasing number; role: arm.
+        Args: action: start/hold/stop; client: browser token; sequence: increasing number; role: arm; preset: up/rest.
         Returns: None; start reserves motion until confirmed idle, including during cancellation.
         """
         with self.lock:
@@ -112,6 +172,8 @@ class Presets:
             if self.client not in (None, client):
                 raise ValueError("Another browser owns the preset")
             if action == "start":
+                if preset not in ("up", "rest"):
+                    raise ValueError("Unknown preset")
                 if role not in ROLES:
                     raise ValueError("Unknown arm role")
                 pair = self.pairs.get(role.rsplit("_", 1)[-1], self.pair).snapshot()
@@ -123,7 +185,7 @@ class Presets:
                 self.generation += 1
                 self.started = None
                 self.state.update(mode="queued", role=role, active=False, stop_confirmed=False,
-                                  error=None, remaining_s=DURATION_SECONDS)
+                                  error=None, remaining_s=DURATION_SECONDS, preset=preset)
                 self.deadline = time.monotonic()+HEARTBEAT_SECONDS
             elif action == "hold":
                 if not self.busy() or self.state["mode"] not in ("queued", "moving"):
@@ -213,7 +275,8 @@ class Presets:
                 reference = [max(lo, min(q, hi)) for q, (lo, hi) in zip(positions, bounds)]
                 if len(reference) != 7 or max(abs(a-b) for a, b in zip(reference, positions)) > INITIAL_OFFSET_RAD:
                     raise ValueError("Arm outside nominal bounds; supervised alignment required")
-                self.target = up_target(role, reference[:6], bounds[:6]) + [bounds[6][1]]
+                self.target = (rest_target(role, bounds) if self.state["preset"] == "rest"
+                               else up_target(role, reference[:6], bounds[:6]) + [bounds[6][1]])
                 self.velocity_bounds = [limit.velocity_max + limit.velocity_tolerance for limit in limits]
                 self.require_intent(generation, now)
                 sdk("set_all_modes", arm.Mode.position)
@@ -268,7 +331,7 @@ class PresetGroup:
         with self.lock:
             return any(session.busy(side) for session in self.sessions.values())
 
-    def request(self, action, client, sequence, role=None):
+    def request(self, action, client, sequence, role=None, preset="up"):
         """Command. Route ordered intent to an explicit arm; reject ambiguous old clients."""
         with self.lock:
             if role is None:
@@ -280,7 +343,7 @@ class PresetGroup:
                 raise ValueError("Unknown arm role")
             session = self.sessions[role]
             session.pair, session.pairs = self.pair, self.pairs
-            session.request(action, client, sequence, role)
+            session.request(action, client, sequence, role, preset)
 
     def connected(self, role):
         """Command. Mark one arm connected without changing its neighbors."""

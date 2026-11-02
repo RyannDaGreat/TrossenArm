@@ -18,11 +18,17 @@
   function stateFor(key) { return key === 'left' ? leftState : key === 'right' ? rightState : presets?.arms?.[key]; }
   /** Query. Include unconfirmed stops and requests still in flight in reservations. */
   function busy(key) { const state = stateFor(key); return sessions[key].running || sessions[key].pending || !!state?.enabled || !!state?.role || !!state?.stop_pending || state?.active === true || state?.active === null; }
-  /** Query. Disable only channels that would overlap the requested physical arms. */
+  /** Query. Explain why a channel cannot start. @param {string} key Channel. @returns {string} Reason, or empty when available. */
   function blocked(key) {
-    if (!independent || busy(key)) return true;
-    if (key === 'left' || key === 'right') return busy(`leader_${key}`) || busy(`follower_${key}`) || stateFor(key)?.mode !== 'ready';
-    return busy(key.split('_')[1]) || !presets?.available?.includes(key) || !arms?.[key]?.ready;
+    if (!independent) return 'Waiting for robot controller status.';
+    if (busy(key)) return 'This control is already running or waiting for a stop. Stop it before starting again.';
+    const pair = key.includes('_') ? key.split('_')[1] : key;
+    const state = stateFor(pair);
+    if (state?.mode !== 'ready') return state?.error || `${pair} robot connection: ${state?.mode || 'waiting for status'}. Movement is not available until the connection is ready.`;
+    if (key === pair) return busy(`leader_${pair}`) || busy(`follower_${pair}`) ? 'Stop this pair’s position move before starting puppet mode.' : '';
+    if (busy(pair)) return 'Stop this pair’s puppet mode before starting a position move.';
+    if (!arms?.[key]?.ready) return arms?.[key]?.error || `${key.replaceAll('_', ' ')}: waiting for robot feedback.`;
+    return presets?.available?.includes(key) ? '' : 'The controller has not made this position move available.';
   }
   /** Query. Build intent with immutable channel identity and monotonic ordering. */
   function body(key, action) {
@@ -75,7 +81,8 @@
   }
   /** Command. Start a named channel; delayed responses cannot revive cancelled intent. */
   async function start(key, overridePose = false) {
-    if (blocked(key)) return;
+    const reason = blocked(key);
+    if (reason) { dismissed[key] = null; sessions[key].error = reason; return; }
     const channel = transport[key], session = sessions[key], token = ++channel.generation;
     dismissed[key] = null;
     session.pending = true; session.running = true; session.error = ''; session.unlimited = false;
@@ -136,6 +143,9 @@
 <dialog bind:this={dialog} class="control-modal" onclick={backdrop} oncancel={(event) => { event.preventDefault(); close(); }}>
   <header><div><p class="eyebrow">TROSSEN / OPERATOR CONTROL</p><h2>Choose a movement.</h2></div><button class="icon-button" onclick={close} aria-label="Close robot controls">×</button></header>
   <div class="control-state" role="status"><span>Independent arm controls</span><span>{keys.filter(busy).length} in use</span></div>
+  {#each ['left', 'right'] as pair}
+    {#if stateFor(pair)?.mode !== 'ready'}<p class="notice" role="status">{blocked(pair)}</p>{/if}
+  {/each}
   {#if !independent}<p class="notice">Independent controls are prepared but the running controller has not been updated yet.</p>{/if}
   <button class="stop-control" onclick={stop}>STOP MOVEMENT</button>
   <details class="preset-section" aria-label="Arm position presets">
@@ -143,7 +153,7 @@
     <div class="preset-grid">
       {#each choices as choice}
         <div class="arm-preset">
-        <button class="preset-card" class:moving={busy(choice.role)} disabled={blocked(choice.role)} onclick={() => start(choice.role)} aria-label={choice.title}>
+        <button class="preset-card" class:moving={busy(choice.role)} onclick={() => start(choice.role)} aria-label={choice.title}>
           <span class="preset-index">{choice.number} / {choice.role.endsWith('left') ? 'LEFT' : 'RIGHT'}</span>
           <svg viewBox="0 0 160 150" aria-hidden="true"><path class="preset-guide" d="M25 125H135M80 15V120M70 25L80 15L90 25"/><path class="preset-arm" d="M55 125H105M80 125V96L69 63L80 36V21M71 13V21H89V13"/><circle cx="80" cy="96" r="5"/><circle cx="69" cy="63" r="5"/><circle cx="80" cy="36" r="4"/></svg>
           <strong>{choice.title} <span>↑</span></strong><small>Tall pose · {stateFor(choice.role)?.heading?.startsWith('Align') ? 'aligns pair bases' : 'keeps current heading'}</small>
@@ -152,7 +162,7 @@
         {#if busy(choice.role)}<button class="arm-stop" onclick={() => stopOne(choice.role)} aria-label={`Stop ${choice.title}`}>Stop this arm</button>{/if}
         {#if message(choice.role)}<p class="error-banner" role="alert">{message(choice.role)}</p>
           <button onclick={() => dismiss(choice.role)}>Dismiss message</button>
-          {#if retryPair(choice.role)}<button disabled={blocked(retryPair(choice.role))} onclick={() => askOverride(choice.role)}>Override</button>{/if}
+          {#if retryPair(choice.role)}<button onclick={() => askOverride(choice.role)}>Override</button>{/if}
         {/if}
         </div>
       {/each}
@@ -173,12 +183,12 @@
           <div class="switch-row">
             <span>{running ? 'Following' : 'Enable puppet mode'}</span>
             {#if running}<Stopwatch remaining={state?.remaining_s ?? 60} unlimited={!!state?.unlimited} onclick={() => { sessions[choice].unlimited = true; }} />{/if}
-            <button class="switch" role="switch" aria-checked={running} aria-label={`Enable ${choice} puppet mode`} disabled={!running && blocked(choice)} onclick={() => running ? stopOne(choice) : start(choice)}><span></span></button>
+            <button class="switch" role="switch" aria-checked={running} aria-label={`Enable ${choice} puppet mode`} onclick={() => running ? stopOne(choice) : start(choice)}><span></span></button>
           </div>
           {#if running && state?.limited?.length}<div class="limit-notice" role="status">{#each state.limited as limit}<p>{jointNames[limit.joint]}: requested {(limit.requested*(limit.joint === 6 ? 1000 : 180/Math.PI)).toFixed(limit.joint === 6 ? 3 : 1)}{limit.joint === 6 ? ' mm' : '°'}, held at {(limit.bounded*(limit.joint === 6 ? 1000 : 180/Math.PI)).toFixed(limit.joint === 6 ? 3 : 1)}{limit.joint === 6 ? ' mm' : '°'} ({limit.kind}).</p>{/each}</div>{/if}
           {#if message(choice)}<p class="error-banner" role="alert">{message(choice)}</p>
             <button onclick={() => dismiss(choice)}>Dismiss message</button>
-            {#if state?.mode === 'ready'}<button disabled={blocked(choice)} onclick={() => askOverride(choice)}>Override</button>{/if}
+            {#if state?.mode === 'ready'}<button onclick={() => askOverride(choice)}>Override</button>{/if}
           {/if}
           {#if state?.can_reconnect}<button class="arm-stop" disabled={sessions[choice].pending} onclick={() => reconnect(choice)}>Reconnect {choice} arms</button>{/if}
         </article>

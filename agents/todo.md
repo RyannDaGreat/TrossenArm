@@ -124,3 +124,8 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 - [x] Tag d75449d October-stable.
 - [x] Apply only telemetry processing worker, verify unchanged control code, test worker and lifecycle.
 - [x] Restart, raise all four arms, verify endpoints; completion speech prepared.
+
+## 39 — Follower speed experiment
+- [x] Operator approved telemetry version as working; save a commit labelled safe.
+- [ ] Add independent 1×/2×/3× follower maximum speed choice, default 3× for this experiment, selected before engagement.
+- [ ] Verify caps and unchanged timing, deploy, raise all arms, announce readiness aloud.

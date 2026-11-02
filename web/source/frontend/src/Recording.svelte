@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { createCapture, identity, request } from './recording.js';
   import './recording.css';
+  import HttpsLink from './HttpsLink.svelte';
   const POLL_MS = 1000;
   const secure = window.isSecureContext;
   let status = $state(null), error = $state(''), busy = $state(false), name = $state('');
@@ -71,6 +72,7 @@
   <div class="recording-devices">
     <label><svg class="headset-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16l2 11h-6l-4-4-4 4H2Z" fill="none" stroke="currentColor" /></svg><select aria-label="Device type" bind:value={deviceType} onchange={saveType}><option value="browser">Browser</option><option value="vision_pro">Apple Vision Pro</option><option value="headset">Other headset</option></select></label>
     <label>Device name <input aria-label="Recording device name" bind:value={name} onchange={saveName} /></label>
+    {#if !secure}<span>Camera, microphone and motion sensors need HTTPS</span>{/if}
     {#if secure}
     <label><input type="checkbox" bind:checked={video} disabled={enabled || busy} /> This browser's camera</label>
     <label><input type="checkbox" bind:checked={audio} disabled={enabled || busy} /> Microphone</label>
@@ -78,7 +80,7 @@
     <button disabled={sensorEnabled || busy} onclick={enableSensors}>{sensorEnabled ? 'Motion sensors enabled' : 'Enable motion sensors'}</button>
     {/if}
     <button disabled={!secure || !xrSupported || !status?.active || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR / record pose'}</button>
-    {#if !secure}<span>VR unavailable over HTTP</span>{:else if !xrSupported}<span>VR unavailable in this browser</span>{/if}
+    {#if !secure}<span>VR unavailable over HTTP</span><HttpsLink />{:else if !xrSupported}<span>VR unavailable in this browser</span>{/if}
   </div>
   {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open. Starting another session closes uploads for this session.</p>{/if}
   {#if status?.dropped_records}<p class="error-banner" role="alert">Dropped recording records: {status.dropped_records}. This session is incomplete.</p>{/if}

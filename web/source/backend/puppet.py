@@ -80,6 +80,7 @@ class LeftPair:
         self.lock = presets.lock if presets else threading.RLock()
         self.enabled = False
         self.unlimited = False
+        self.override_pose = False
         self.deadline = 0.0
         self.client = None
         self.sequences = {}
@@ -91,13 +92,16 @@ class LeftPair:
         self.state = {"mode": "connecting", "enabled": False, "active": False, "error": None,
                       "stop_confirmed": False, "grippers": "absolute opening", "mapping": "absolute joint positions"}
 
-    def request(self, action, client, sequence):
+    def request(self, action, client, sequence, override_pose=False):
         """
         Command. Queue monotonic browser intent; never call hardware here.
 
         Args: action: arm/hold/stop/disarm; client: owner token; sequence: increasing integer.
+            override_pose: explicit one-engagement consent to skip upright/alignment preparation.
         Returns: None; request('stop', token, 4) latches a stop until the owner confirms idle.
         """
+        if override_pose and action != "arm":
+            raise ValueError("Pose override applies only to a new engagement")
         with self.lock:
             if action == "arm" and self.presets and self.presets.busy(self.side):
                 raise ValueError(f"Wait for {self.side} Up movements to finish before starting puppet mode")
@@ -114,6 +118,7 @@ class LeftPair:
             if action == "arm":
                 if self.state["mode"] != "ready" or self.enabled:
                     raise ValueError("Cannot rearm until the previous engagement stops")
+                self.override_pose = override_pose
                 self.client, self.enabled = client, True
                 self.unlimited = False
                 self.generation += 1
@@ -254,13 +259,13 @@ class LeftPair:
         for q, limit in zip(leader_ref, self.sdk(self.leader, "get_joint_limits")):
             if not limit.position_min-limit.position_tolerance <= q <= limit.position_max+limit.position_tolerance:
                 raise RuntimeError("Leader outside factory tolerance")
-        for role, values in ((self.leader, leader_ref), (self.follower, raw)):
+        for role, values in (() if self.override_pose else ((self.leader, leader_ref), (self.follower, raw))):
             own_limits = self.sdk(role, "get_joint_limits")
             own_bounds = [(v.position_min, v.position_max) for v in own_limits]
             upright = tall_target(values[:6], own_bounds[:6])
             if any(abs(a-b) > UPRIGHT_TOLERANCE_RAD for a,b in zip(values[1:6], upright[1:6])) or abs(values[6]-own_bounds[6][1]) > 0.002:
                 raise StartNotReady(f"Use Up on both {self.side} arms first: upright, wrists reset, grippers open")
-        if any(abs(a-b) > ALIGNMENT_TOLERANCE_RAD for a,b in zip(leader_ref[:6], raw[:6])):
+        if not self.override_pose and any(abs(a-b) > ALIGNMENT_TOLERANCE_RAD for a,b in zip(leader_ref[:6], raw[:6])):
             raise StartNotReady(f"Use Up on BOTH {self.side} arms to match base angles before enabling puppet mode")
         self.speeds = [min(SPEED_RAD_S if i < 6 else GRIPPER_SPEED_M_S, limit.velocity_max) for i,limit in enumerate(limits)]
         self.feedback_bounds = [(v.position_min-v.position_tolerance, v.position_max+v.position_tolerance) for v in limits]
@@ -327,7 +332,7 @@ class LeftPair:
                         engaged, active = time.monotonic(), True
                         last_tick = engaged
                         self.set_state(mode="active", active=True, remaining_s=SESSION_SECONDS, limited=[])
-                        LOG.warning("%s puppet active: absolute seven-joint copying engaged from upright", self.side)
+                        LOG.warning("%s puppet active: absolute seven-joint copying engaged; pose override=%s", self.side, self.override_pose)
                     elif active:
                         if not 0 < dt <= MAX_STEP_TIME:
                             raise ControlDeadline(f"Missed control interval: {dt:.3f}s")

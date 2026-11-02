@@ -3,7 +3,9 @@
   import { onMount } from 'svelte';
   import Stopwatch from './widgets/Stopwatch/Stopwatch.svelte';
   let { state: leftState, rightState, presets, arms } = $props();
-  let dialog;
+  let dialog, confirmation;
+  let overrideKey = $state(null);
+  let dismissed = $state({});
   const jointNames = ['Base yaw', 'Shoulder', 'Elbow', 'Wrist pitch', 'Wrist yaw', 'Tool roll', 'Gripper'];
   const heartbeatMs = 100, requestTimeoutMs = 1500;
   const choices = [{ role: 'follower_left', title: 'Left follower up', number: '01' }, { role: 'follower_right', title: 'Right follower up', number: '02' }, { role: 'leader_left', title: 'Left leader up', number: '03' }, { role: 'leader_right', title: 'Right leader up', number: '04' }];
@@ -30,8 +32,8 @@
   /** Query. Select the endpoint from the channel, never from the last clicked card. */
   function endpoint(key) { return `/api/${key.includes('_') ? 'presets' : 'puppet'}`; }
   /** Command. Send one channel's intent and preserve the original rejection reason. */
-  async function send(key, action) {
-    const response = await fetch(endpoint(key), {method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(requestTimeoutMs), body:JSON.stringify(body(key, action))});
+  async function send(key, action, overridePose = false) {
+    const response = await fetch(endpoint(key), {method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(requestTimeoutMs), body:JSON.stringify({...body(key, action), ...(!key.includes('_') && action === 'arm' ? {override_pose: overridePose} : {})})});
     const result = await response.json();
     if (!response.ok) {
       let reason = result.detail;
@@ -72,12 +74,13 @@
     } finally { channel.sending = false; }
   }
   /** Command. Start a named channel; delayed responses cannot revive cancelled intent. */
-  async function start(key) {
+  async function start(key, overridePose = false) {
     if (blocked(key)) return;
     const channel = transport[key], session = sessions[key], token = ++channel.generation;
+    dismissed[key] = null;
     session.pending = true; session.running = true; session.error = ''; session.unlimited = false;
     try {
-      await send(key, key.includes('_') ? 'start' : 'arm');
+      await send(key, key.includes('_') ? 'start' : 'arm', overridePose);
       if (channel.generation !== token) { await send(key, 'stop'); return; }
       await heartbeat(key);
       if (session.running && channel.generation === token) channel.timer = setInterval(() => heartbeat(key), heartbeatMs);
@@ -91,10 +94,22 @@
     catch (failure) { sessions[key].error = failure.message; }
     finally { sessions[key].pending = false; }
   }
+  /** Query. Return the current undismissed error. @param {string} key Channel. @returns {string} Message or empty. */
+  function message(key) { const value = stateFor(key)?.error || sessions[key].error || ''; return dismissed[key] === value ? '' : value; }
+  /** Command. Acknowledge this message locally; preserve the recorded controller result. @param {string} key Channel. */
+  function dismiss(key) { dismissed[key] = stateFor(key)?.error || sessions[key].error; sessions[key].error = ''; }
+  /** Query. Select the pair to retry; a missed Up target does not request another Up move. @param {string} key Channel. @returns {string|null} Pair. */
+  function retryPair(key) { return key.includes('_') ? (message(key) === 'Preset did not reach its target' ? key.split('_')[1] : null) : key; }
+  /** Command. Request explicit confirmation before retrying the selected pair. @param {string} key Source channel. */
+  function askOverride(key) { overrideKey = key; confirmation.showModal(); }
+  /** Command. Cancel without sending any movement request. */
+  function cancelOverride() { confirmation.close(); overrideKey = null; }
+  /** Command. Retry only the confirmed pair, skipping pose preparation for pose-related messages. */
+  function confirmOverride() { const key = overrideKey, pair = retryPair(key), skipPose = key.includes('_') || message(key).startsWith('Use Up on '); cancelOverride(); if (pair) start(pair, skipPose); }
   /** Command. Open the robot controls dialog. */
   function open() { dialog.showModal(); }
   /** Command. Close immediately and request all channel stops. */
-  async function close() { dialog.close(); await stop(); }
+  async function close() { cancelOverride(); dialog.close(); await stop(); }
   /** Command. Dismiss clicks on the backdrop outside the dialog bounds. */
   function backdrop(event) {
     if (event.target !== dialog) return;
@@ -134,7 +149,10 @@
           {#if busy(choice.role)}<progress max="8" value={Math.max(0, 8-(stateFor(choice.role)?.remaining_s ?? 8))} aria-label={`${choice.title} progress`}></progress><small>{stateFor(choice.role)?.mode === 'stopping' ? 'Stopping…' : `${Math.ceil(stateFor(choice.role)?.remaining_s ?? 8)} seconds remaining`}</small>{/if}
         </button>
         {#if busy(choice.role)}<button class="arm-stop" onclick={() => stopOne(choice.role)} aria-label={`Stop ${choice.title}`}>Stop this arm</button>{/if}
-        {#if sessions[choice.role].error || stateFor(choice.role)?.error}<p class="error-banner" role="alert">{sessions[choice.role].error || stateFor(choice.role)?.error}</p>{/if}
+        {#if message(choice.role)}<p class="error-banner" role="alert">{message(choice.role)}</p>
+          <button onclick={() => dismiss(choice.role)}>Dismiss message</button>
+          {#if retryPair(choice.role)}<button disabled={blocked(retryPair(choice.role))} onclick={() => askOverride(choice.role)}>Override</button>{/if}
+        {/if}
         </div>
       {/each}
     </div>
@@ -150,16 +168,18 @@
           <span class="preset-index">{choice.toUpperCase()} / LEADER → FOLLOWER</span>
           <svg viewBox="0 0 160 150" aria-hidden="true"><path class="preset-guide" d="M12 125H148M69 65H94M86 57L94 65L86 73"/><path class="preset-arm" d="M15 125H55M35 125V96L24 63L35 36V21M26 13V21H44V13M105 125H145M125 125V96L114 63L125 36V21M116 13V21H134V13"/><circle cx="35" cy="96" r="5"/><circle cx="24" cy="63" r="5"/><circle cx="125" cy="96" r="5"/><circle cx="114" cy="63" r="5"/></svg>
           <strong>Move the {choice} arm by hand.</strong>
-          <small>Its follower copies all six joints and the gripper. Use Up on both {choice} arms first; base headings must match.</small>
+          <small>Its follower copies all six joints and the gripper. Use Up first, or confirm Override to follow from the current pose.</small>
           <div class="switch-row">
             <span>{running ? 'Following' : 'Enable puppet mode'}</span>
             {#if running}<Stopwatch remaining={state?.remaining_s ?? 60} unlimited={!!state?.unlimited} onclick={() => { sessions[choice].unlimited = true; }} />{/if}
             <button class="switch" role="switch" aria-checked={running} aria-label={`Enable ${choice} puppet mode`} disabled={!running && blocked(choice)} onclick={() => running ? stopOne(choice) : start(choice)}><span></span></button>
           </div>
           {#if running && state?.limited?.length}<div class="limit-notice" role="status">{#each state.limited as limit}<p>{jointNames[limit.joint]}: requested {(limit.requested*(limit.joint === 6 ? 1000 : 180/Math.PI)).toFixed(limit.joint === 6 ? 3 : 1)}{limit.joint === 6 ? ' mm' : '°'}, held at {(limit.bounded*(limit.joint === 6 ? 1000 : 180/Math.PI)).toFixed(limit.joint === 6 ? 3 : 1)}{limit.joint === 6 ? ' mm' : '°'} ({limit.kind}).</p>{/each}</div>{/if}
-          {#if sessions[choice].error || state?.error}<p class="error-banner" role="alert">{state?.error || sessions[choice].error}</p>{/if}
+          {#if message(choice)}<p class="error-banner" role="alert">{message(choice)}</p>
+            <button onclick={() => dismiss(choice)}>Dismiss message</button>
+            {#if state?.mode === 'ready'}<button disabled={blocked(choice)} onclick={() => askOverride(choice)}>Override</button>{/if}
+          {/if}
           {#if state?.can_reconnect}<button class="arm-stop" disabled={sessions[choice].pending} onclick={() => reconnect(choice)}>Reconnect {choice} arms</button>{/if}
-          {#if sessions[choice].error && state?.mode === 'ready' && !state?.stop_pending}<button class="arm-stop" onclick={() => { sessions[choice].error = ''; }}>Dismiss message</button>{/if}
         </article>
       {/each}
     </div>
@@ -169,4 +189,11 @@
     <p class="notice">Click a pair’s stopwatch to remove its 60-second session limit. Puppet mode approaches your hand position at up to 29°/s and 20 mm/s gripper speed, within controller limits. Up resets the wrists and opens the gripper. {presets?.arms?.follower_right?.heading?.startsWith('Align') ? 'It also sets matching base angles for each pair.' : 'The running controller still preserves base heading; Up cannot correct a base mismatch until the controller update is loaded.'}</p>
     <p class="notice">These controls do not detect obstacles. Use the physical power stop if idle cannot be confirmed.</p>
   </details>
+</dialog>
+
+<dialog bind:this={confirmation} class="control-modal" oncancel={(event) => { event.preventDefault(); cancelOverride(); }}>
+  <h2>Fucking do it anyway?</h2>
+  <p>Start {overrideKey ? retryPair(overrideKey) : ''} puppet mode from the current poses? The follower will approach the leader’s position.</p>
+  <button onclick={cancelOverride}>No</button>
+  <button onclick={confirmOverride}>Yes</button>
 </dialog>

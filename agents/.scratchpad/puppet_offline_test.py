@@ -86,7 +86,6 @@ with patch.object(puppet.arm, "TrossenArmDriver", side_effect=[leader, follower]
     try:
         wait_until(lambda: owner.snapshot()["mode"] == "ready")
         owner.request("arm", "offline-client", 1)
-        owner.request("hold", "offline-client", 2)
         wait_until(lambda: owner.snapshot()["active"])
         assert follower.set_all_positions.call_args_list[0].args[0] == START
         leader.get_all_positions.return_value = [0.12]+START[1:]
@@ -101,12 +100,14 @@ with patch.object(puppet.arm, "TrossenArmDriver", side_effect=[leader, follower]
                 raise AssertionError("Late request resumed control")
         wait_until(lambda: owner.snapshot()["stop_confirmed"] and not owner.snapshot()["active"])
         assert leader.get_modes() == follower.get_modes() == [puppet.arm.Mode.idle]*7
+        puppet.SESSION_SECONDS = 1.0
         owner.request("arm", "offline-client", 4)
-        owner.request("hold", "offline-client", 5)
         wait_until(lambda: owner.snapshot()["active"])
-        wait_until(lambda: owner.snapshot()["stop_confirmed"] and not owner.snapshot()["active"])  # Heartbeat expires.
+        time.sleep(0.65)
+        assert owner.snapshot()["active"], "Browser absence stopped the server session"
+        wait_until(lambda: owner.snapshot()["stop_confirmed"] and not owner.snapshot()["active"])  # Server timer expires.
         assert not owner.snapshot()["enabled"]
-        print("PASS: absolute engagement, bounded following, ordered stop, stale-arm rejection, and heartbeat expiry.")
+        print("PASS: absolute engagement, bounded following, ordered stop, stale-arm rejection, and server session expiry without browser heartbeats.")
     finally:
         stop.set()
         thread.join(timeout=2)
@@ -122,7 +123,6 @@ owner = puppet.LeftPair(threading.Event(), Mock())
 owner.drivers = {"leader_left": fake_driver(), "follower_left": fake_driver()}
 owner.set_state(mode="ready")
 owner.request("arm", "client-A", 1)
-owner.request("hold", "client-A", 2)
 owner.request("stop", "client-A", 3)
 for client, sequence in (("client-A", 4), ("client-B", 1)):
     try:
@@ -133,7 +133,6 @@ for client, sequence in (("client-A", 4), ("client-B", 1)):
         raise AssertionError("Rearm bypassed pending stop")
 assert owner.halt()
 owner.request("arm", "client-A", 4)
-owner.request("hold", "client-A", 5)
 generation = owner.generation
 
 
@@ -159,7 +158,6 @@ else:
 owner.drivers["follower_left"].set_all_positions.assert_not_called()
 assert owner.halt()
 owner.request("arm", "client-A", 7)
-owner.request("hold", "client-A", 8)
 try:
     owner.require_intent(owner.generation, time.monotonic()-0.2)
 except RuntimeError as error:
@@ -182,7 +180,6 @@ with patch.object(puppet.arm, "TrossenArmDriver", side_effect=[leader, follower]
     thread.start()
     wait_until(lambda: owner.snapshot()["mode"] == "ready")
     owner.request("arm", "fault-client", 1)
-    owner.request("hold", "fault-client", 2)
     thread.join(timeout=2)
     assert not thread.is_alive()
 assert owner.snapshot()["mode"] == "stop_unconfirmed"
@@ -192,3 +189,20 @@ assert names.index("follower_idle") < names.index("follower_cleanup") < names.in
 leader.set_all_modes.assert_not_called()
 assert "simulated leader read fault" in owner.snapshot()["error"]
 print("PASS: failed driver retired; healthy follower stopped first; uncertainty and original fault retained.")
+
+# A new dashboard may stop or remove the timer; stale starts cannot revive a session.
+owner = puppet.LeftPair(threading.Event(), Mock())
+owner.drivers = {"leader_left": fake_driver(), "follower_left": fake_driver()}
+owner.set_state(mode="ready")
+owner.request("arm", "departed-tab", 1)
+owner.request("unlimited", "fresh-tab", 1)
+assert owner.unlimited
+owner.require_intent(owner.generation, time.monotonic(), time.monotonic()-120)
+owner.request("stop", "fresh-tab", 2)
+assert owner.stop_pending and not owner.enabled
+assert owner.halt()
+assert owner.client is None
+owner.request("arm", "fresh-tab", 3)
+assert owner.enabled and not owner.unlimited
+assert owner.halt()
+print("PASS: fresh-tab unlimited/Stop, idle confirmation, fresh-tab rearm, timer reset.")

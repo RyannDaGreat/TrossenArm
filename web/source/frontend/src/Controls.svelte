@@ -10,14 +10,14 @@
   const heartbeatMs = 100, requestTimeoutMs = 1500;
   const choices = [{ role: 'follower_left', title: 'Left follower up', number: '01' }, { role: 'follower_right', title: 'Right follower up', number: '02' }, { role: 'leader_left', title: 'Left leader up', number: '03' }, { role: 'leader_right', title: 'Right leader up', number: '04' }];
   const keys = ['left', 'right', ...choices.map(choice => choice.role)];
-  let sessions = $state(Object.fromEntries(keys.map(key => [key, { running: false, pending: false, error: '', unlimited: false }])));
+  let sessions = $state(Object.fromEntries(keys.map(key => [key, { running: false, pending: false, error: '' }])));
   const transport = Object.fromEntries(keys.map(key => [key, { client: uuid(), sequence: 0, generation: 0, sending: false, timer: null }]));
   let independent = $derived(!!presets?.arms);
 
   /** Query. Read the server state belonging to a single control channel. */
   function stateFor(key) { return key === 'left' ? leftState : key === 'right' ? rightState : presets?.arms?.[key]; }
   /** Query. Include unconfirmed stops and requests still in flight in reservations. */
-  function busy(key) { const state = stateFor(key); return sessions[key].running || sessions[key].pending || !!state?.enabled || !!state?.role || !!state?.stop_pending || state?.active === true || state?.active === null; }
+  function busy(key) { const state = stateFor(key); return (key.includes('_') && sessions[key].running) || sessions[key].pending || !!state?.enabled || !!state?.role || !!state?.stop_pending || state?.active === true || state?.active === null; }
   /** Query. Explain why a channel cannot start. @param {string} key Channel. @returns {string} Reason, or empty when available. */
   function blocked(key) {
     if (!independent) return 'Waiting for robot controller status.';
@@ -71,8 +71,7 @@
     if (!session.running || channel.sending) return;
     channel.sending = true;
     try {
-      await send(key, session.unlimited ? 'unlimited' : 'hold');
-      if (channel.generation === token) session.unlimited = false;
+      await send(key, 'hold');
     } catch (failure) {
       if (channel.generation !== token) return;
       release(key);
@@ -85,14 +84,21 @@
     if (reason) { dismissed[key] = null; sessions[key].error = reason; return; }
     const channel = transport[key], session = sessions[key], token = ++channel.generation;
     dismissed[key] = null;
-    session.pending = true; session.running = true; session.error = ''; session.unlimited = false;
+    session.pending = true; session.running = true; session.error = '';
     try {
       await send(key, key.includes('_') ? 'start' : 'arm', overridePose);
       if (channel.generation !== token) { await send(key, 'stop'); return; }
-      await heartbeat(key);
-      if (session.running && channel.generation === token) channel.timer = setInterval(() => heartbeat(key), heartbeatMs);
+      if (key.includes('_')) {
+        await heartbeat(key);
+        if (session.running && channel.generation === token) channel.timer = setInterval(() => heartbeat(key), heartbeatMs);
+      } else session.running = false;
     } catch (failure) { if (channel.generation === token) { session.error = failure.message; release(key); } }
     finally { session.pending = false; }
+  }
+  /** Command. Remove the server session timer on explicit click; report request failures. @param {string} key Pair. */
+  async function unlimited(key) {
+    try { await send(key, 'unlimited'); }
+    catch (failure) { sessions[key].error = failure.message; }
   }
   /** Command. Reconnect an exited owner; this never enables following. */
   async function reconnect(key) {
@@ -124,16 +130,16 @@
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
   }
   onMount(() => {
-    /** Command. Queue per-channel stop beacons; independent heartbeat deadlines remain active. */
+    /** Command. Stop only bounded Up requests when leaving; puppet sessions belong to the server. */
     function leaving() {
-      for (const key of keys) {
+      for (const key of choices.map(choice => choice.role)) {
         const needed = busy(key);
         transport[key].generation++; release(key);
         if (needed && !navigator.sendBeacon(endpoint(key), new Blob([JSON.stringify(body(key,'stop'))], {type:'application/json'}))) console.error(`Stop for ${key} could not be queued; heartbeat expiry remains active`);
       }
     }
-    window.addEventListener('pagehide', leaving); window.addEventListener('blur', stop);
-    return () => { leaving(); window.removeEventListener('pagehide', leaving); window.removeEventListener('blur', stop); };
+    window.addEventListener('pagehide', leaving); window.addEventListener('blur', leaving);
+    return () => { leaving(); window.removeEventListener('pagehide', leaving); window.removeEventListener('blur', leaving); };
   });
 </script>
 
@@ -174,7 +180,7 @@
     <div class="preset-grid">
       {#each ['left', 'right'] as choice}
         {@const state = choice === 'left' ? leftState : rightState}
-        {@const running = sessions[choice].running || !!state?.enabled}
+        {@const running = sessions[choice].pending || !!state?.enabled}
         <article class="preset-card puppet-card">
           <span class="preset-index">{choice.toUpperCase()} / LEADER → FOLLOWER</span>
           <svg viewBox="0 0 160 150" aria-hidden="true"><path class="preset-guide" d="M12 125H148M69 65H94M86 57L94 65L86 73"/><path class="preset-arm" d="M15 125H55M35 125V96L24 63L35 36V21M26 13V21H44V13M105 125H145M125 125V96L114 63L125 36V21M116 13V21H134V13"/><circle cx="35" cy="96" r="5"/><circle cx="24" cy="63" r="5"/><circle cx="125" cy="96" r="5"/><circle cx="114" cy="63" r="5"/></svg>
@@ -182,7 +188,7 @@
           <small>Its follower copies all six joints and the gripper. Use Up first, or confirm Override to follow from the current pose.</small>
           <div class="switch-row">
             <span>{running ? 'Following' : 'Enable puppet mode'}</span>
-            {#if running}<Stopwatch remaining={state?.remaining_s ?? 60} unlimited={!!state?.unlimited} onclick={() => { sessions[choice].unlimited = true; }} />{/if}
+            {#if running}<Stopwatch remaining={state?.remaining_s ?? 60} unlimited={!!state?.unlimited} onclick={() => unlimited(choice)} />{/if}
             <button class="switch" role="switch" aria-checked={running} aria-label={`Enable ${choice} puppet mode`} onclick={() => running ? stopOne(choice) : start(choice)}><span></span></button>
           </div>
           {#if running && state?.limited?.length}<div class="limit-notice" role="status">{#each state.limited as limit}<p>{jointNames[limit.joint]}: requested {(limit.requested*(limit.joint === 6 ? 1000 : 180/Math.PI)).toFixed(limit.joint === 6 ? 3 : 1)}{limit.joint === 6 ? ' mm' : '°'}, held at {(limit.bounded*(limit.joint === 6 ? 1000 : 180/Math.PI)).toFixed(limit.joint === 6 ? 3 : 1)}{limit.joint === 6 ? ' mm' : '°'} ({limit.kind}).</p>{/each}</div>{/if}
@@ -196,7 +202,7 @@
     </div>
   </details>
   <details class="limit-details"><summary>Movement limits and stopping</summary>
-    <p class="notice">Both puppet pairs can follow at once. Up moves are independent; stop the matching puppet pair before raising either of its arms. Each card stops its own movement. STOP MOVEMENT, Stop all robots, leaving the page, or losing focus stops all channels. Closing this panel leaves movement running. Each channel also stops when its browser heartbeat expires.</p>
+    <p class="notice">Both puppet pairs can follow at once. Up moves are independent; stop the matching puppet pair before raising either of its arms. Each card stops its own movement. STOP MOVEMENT and Stop all robots stop all channels. Puppet mode keeps running when you switch tabs, close this panel, or leave the page; any dashboard can stop it. Up stops when its browser heartbeat expires or its page loses focus. Controller checks and server shutdown still stop movement.</p>
     <p class="notice">Click a pair’s stopwatch to remove its 60-second session limit. Puppet mode approaches your hand position at up to 29°/s and 20 mm/s gripper speed, within controller limits. Up resets the wrists and opens the gripper. {presets?.arms?.follower_right?.heading?.startsWith('Align') ? 'It also sets matching base angles for each pair.' : 'The running controller still preserves base heading; Up cannot correct a base mismatch until the controller update is loaded.'}</p>
     <p class="notice">These controls do not detect obstacles. Use the physical power stop if idle cannot be confirmed.</p>
   </details>

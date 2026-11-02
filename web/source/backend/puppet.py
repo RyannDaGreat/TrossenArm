@@ -10,7 +10,6 @@ from presets import tall_target
 
 LOG = logging.getLogger("puppet")
 LOOP_HZ = 50
-HEARTBEAT_SECONDS = 0.5
 SESSION_SECONDS = 60
 MAX_STEP_TIME = 0.1  # Reject five missed periods; never turn a stall into a large catch-up step.
 SPEED_RAD_S = 0.5
@@ -56,7 +55,7 @@ class StartNotReady(Exception):
 
 
 class IntentStopped(Exception):
-    """Expected operator cancellation or heartbeat/session expiry, not an SDK fault."""
+    """Expected operator cancellation or session expiry, not an SDK fault."""
 
 
 class LeftPair:
@@ -81,7 +80,6 @@ class LeftPair:
         self.enabled = False
         self.unlimited = False
         self.override_pose = False
-        self.deadline = 0.0
         self.client = None
         self.sequences = {}
         self.generation = 0
@@ -94,27 +92,32 @@ class LeftPair:
 
     def request(self, action, client, sequence, override_pose=False):
         """
-        Command. Queue monotonic browser intent; never call hardware here.
+        Command. Queue ordered server-session actions; any dashboard may stop; never call hardware here.
 
-        Args: action: arm/hold/stop/disarm; client: owner token; sequence: increasing integer.
+        Args: action: arm/unlimited/stop/disarm; client: owner token; sequence: increasing integer.
             override_pose: explicit one-engagement consent to skip upright/alignment preparation.
         Returns: None; request('stop', token, 4) latches a stop until the owner confirms idle.
         """
         if override_pose and action != "arm":
             raise ValueError("Pose override applies only to a new engagement")
         with self.lock:
+            if sequence <= self.sequences.get(client, -1):
+                raise ValueError("Stale control request rejected")
+            if action in ("stop", "disarm"):
+                self.enabled, self.stop_pending = False, True
+                self.generation += 1
+                self.sequences[client] = sequence
+                return
             if action == "arm" and self.presets and self.presets.busy(self.side):
                 raise ValueError(f"Wait for {self.side} Up movements to finish before starting puppet mode")
             if self.state["mode"] in ("connecting", "fault", "stop_unconfirmed", "stopped"):
                 raise ValueError(self.state["error"] or "Pair not ready")
             if self.stop_pending:
                 raise ValueError("Stop pending; wait for confirmed idle")
-            if self.client not in (None, client):
+            if action != "unlimited" and self.client not in (None, client):
                 raise ValueError("Another browser owns puppet mode")
             if self.client is None and action != "arm":
                 raise ValueError("Puppet mode is not armed")
-            if sequence <= self.sequences.get(client, -1):
-                raise ValueError("Stale control request rejected")
             if action == "arm":
                 if self.state["mode"] != "ready" or self.enabled:
                     raise ValueError("Cannot rearm until the previous engagement stops")
@@ -126,14 +129,6 @@ class LeftPair:
                 if not self.enabled:
                     raise ValueError("Enable puppet mode first")
                 self.unlimited = True
-                self.deadline = time.monotonic()+HEARTBEAT_SECONDS
-            elif action == "hold":
-                if not self.enabled:
-                    raise ValueError("Enable puppet mode first")
-                self.deadline = time.monotonic()+HEARTBEAT_SECONDS
-            elif action in ("stop", "disarm"):
-                self.enabled, self.deadline, self.stop_pending = False, 0.0, True
-                self.generation += 1
             else:
                 raise ValueError("Unknown puppet action")
             self.sequences[client] = sequence
@@ -146,7 +141,7 @@ class LeftPair:
             if self.enabled or (self.presets and self.presets.busy(self.side)):
                 raise ValueError("Stop this pair's movements before reconnecting")
             self.drivers, self.dead, self.fault = {}, set(), None
-            self.client, self.deadline, self.stop_pending = None, 0.0, False
+            self.client, self.stop_pending = None, False
             self.generation += 1
             self.set_state(mode="connecting", active=False, error=None, limited=[], stop_confirmed=False)
             self.owner_thread = threading.Thread(target=self.run, daemon=True)
@@ -192,9 +187,9 @@ class LeftPair:
         now = time.monotonic()
         with self.lock:
             if (self.stop.is_set() or self.stop_pending or not self.enabled
-                    or generation != self.generation or now >= self.deadline
+                    or generation != self.generation
                     or (engaged is not None and not self.unlimited and now-engaged >= SESSION_SECONDS)):
-                raise IntentStopped("Operator released, heartbeat expired, or session ended")
+                raise IntentStopped("Operator stopped or session ended")
         if now-tick_started > MAX_STEP_TIME:
             raise ControlDeadline("Current SDK reads exceeded the control deadline")
 
@@ -205,7 +200,7 @@ class LeftPair:
         Returns: bool: True only after both arm mode readbacks confirm idle; failures stay visible.
         """
         with self.lock:
-            self.enabled, self.deadline, self.stop_pending = False, 0.0, True
+            self.enabled, self.stop_pending = False, True
             self.generation += 1
         self.set_state(mode="stopping", active=None, stop_confirmed=False)
         failures = []
@@ -285,7 +280,7 @@ class LeftPair:
 
     def run(self):
         """
-        Command. Own the left pair until shutdown/fault; powered following requires held intent.
+        Command. Own the left pair until shutdown/fault; following persists until explicit stop, session expiry, or controller failure.
 
         Returns: None after follower-first stop/cleanup. Faults never auto-resume.
         """
@@ -313,7 +308,7 @@ class LeftPair:
                 now = time.monotonic()
                 dt, last_tick = now-last_tick, now
                 with self.lock:
-                    held = self.enabled and now < self.deadline
+                    held = self.enabled
                     pending, generation = self.stop_pending, self.generation
                 try:
                     if pending or (active and (not held or (not self.unlimited and now-engaged >= SESSION_SECONDS))):

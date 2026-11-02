@@ -127,5 +127,5 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 
 ## 39 — Follower speed experiment
 - [x] Operator approved telemetry version as working; save a commit labelled safe.
-- [ ] Add independent 1×/2×/3× follower maximum speed choice, default 3× for this experiment, selected before engagement.
+- [x] Add independent 1×/2×/3× follower maximum speed choice, default 3× for this experiment, selected before engagement.
 - [ ] Verify caps and unchanged timing, deploy, raise all arms, announce readiness aloud.

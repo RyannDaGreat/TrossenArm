@@ -3,6 +3,7 @@
   import { createCapture, identity, request } from './recording.js';
   import './recording.css';
   const POLL_MS = 1000;
+  const secure = window.isSecureContext;
   let status = $state(null), error = $state(''), busy = $state(false), name = $state('');
   let video = $state(false), audio = $state(false), enabled = $state(false), sensorEnabled = $state(false), vr = $state(false);
   let pendingClients = $derived(Object.values(status?.clients || {}).filter(client => !client.complete && !client.error).length);
@@ -58,16 +59,16 @@
     <strong class:recording-active={status?.active} aria-live="polite">{busy ? 'Saving / connecting…' : status?.active ? '● RECORDING' : status?.stopping ? 'SAVING…' : 'STOPPED'}</strong>
     <button class="recording-toggle" disabled={busy || !status || status?.stopping} onclick={toggle}>{status?.active ? 'Stop recording session' : 'Start recording session'}</button>
   </div>
-  <p class="notice">Robot readings and four camera videos save in data/recordings. All open browsers contribute device metadata. Enable camera and microphone on each device to include them.</p>
   <div class="recording-devices">
     <label>Device name <input aria-label="Recording device name" bind:value={name} onchange={saveName} disabled={status?.active} /></label>
+    {#if secure}
     <label><input type="checkbox" bind:checked={video} disabled={enabled || busy} /> This browser's camera</label>
     <label><input type="checkbox" bind:checked={audio} disabled={enabled || busy} /> Microphone</label>
     <button disabled={busy || enabled || (!video && !audio)} onclick={enableMedia}>{enabled ? 'Device capture enabled' : 'Enable selected devices'}</button>
     <button disabled={sensorEnabled || busy} onclick={enableSensors}>{sensorEnabled ? 'Motion sensors enabled' : 'Enable motion sensors'}</button>
     <button disabled={!status?.active || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR / record pose'}</button>
+    {/if}
   </div>
-  <p class="notice">Keep this page open until uploads finish. Remote camera, microphone, and VR access require HTTPS. VR saves headset pose and eye matrices where supported; these are not physical stereo camera images.</p>
   {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open. Starting another session closes uploads for this session.</p>{/if}
   {#if status?.dropped_records}<p class="error-banner" role="alert">Dropped recording records: {status.dropped_records}. This session is incomplete.</p>{/if}
   {#if status?.session_id}<p class="recording-session">Session: {status.session_id}</p>{/if}

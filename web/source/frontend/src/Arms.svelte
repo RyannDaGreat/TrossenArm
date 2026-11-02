@@ -76,8 +76,7 @@
 </script>
 
 <section class="geometry-panel">
-  <header><h2>Live kinematics</h2><span>DRAG TO ORBIT</span></header>
-  <p class="notice">Four separate base frames. Layout is schematic—not a calibrated map of the room.</p>
+  <header><h2 title="Schematic layout; not a calibrated room map">Live kinematics</h2><span>DRAG TO ORBIT</span></header>
   <div class="scene" bind:this={host} aria-label="Live 3D geometry for all four arms"></div>
   <div class="arm-list">
     {#each roles as role, index}
@@ -90,5 +89,4 @@
       </article>
     {/each}
   </div>
-  <p class="notice">Model: official WXAI DH geometry. Arrow = tool +X. Encoders drive the model; controller XYZ checks the calculation. Physical base placement and camera extrinsics are not calibrated.</p>
 </section>

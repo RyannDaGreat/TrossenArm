@@ -1,4 +1,5 @@
 <script>
+  import { v4 as uuid } from 'uuid';
   import { onMount } from 'svelte';
   import Stopwatch from './widgets/Stopwatch/Stopwatch.svelte';
   let { state: leftState, rightState, presets, arms } = $props();
@@ -9,7 +10,7 @@
   const choices = [{ role: 'follower_left', title: 'Left follower up', number: '01' }, { role: 'follower_right', title: 'Right follower up', number: '02' }, { role: 'leader_left', title: 'Left leader up', number: '03' }, { role: 'leader_right', title: 'Right leader up', number: '04' }];
   const keys = ['left', 'right', ...choices.map(choice => choice.role)];
   let sessions = $state(Object.fromEntries(keys.map(key => [key, { running: false, pending: false, error: '', unlimited: false }])));
-  const transport = Object.fromEntries(keys.map(key => [key, { client: crypto.randomUUID(), sequence: 0, generation: 0, sending: false, timer: null }]));
+  const transport = Object.fromEntries(keys.map(key => [key, { client: uuid(), sequence: 0, generation: 0, sending: false, timer: null }]));
   let independent = $derived(!!presets?.arms);
 
   /** Query. Read the server state belonging to a single control channel. */

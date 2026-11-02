@@ -1,3 +1,4 @@
+import { v4 as uuid } from 'uuid';
 const CHUNK_MS = 1000;
 const SENSOR_BATCH_MS = 1000;
 const MIME_TYPES = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'audio/mp4', 'audio/webm'];
@@ -5,9 +6,9 @@ const MIME_TYPES = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codec
 /** Command. Read persistent identity, creating it once if absent. @returns {string} Browser identifier. @example identity() // 'c0d…' */
 export function identity() {
   let id = localStorage.getItem('trossen-recording-client');
-  if (!id) { id = crypto.randomUUID(); localStorage.setItem('trossen-recording-client', id); }
+  if (!id) { id = uuid(); localStorage.setItem('trossen-recording-client', id); }
   let tab = sessionStorage.getItem('trossen-recording-tab');
-  if (!tab) { tab = crypto.randomUUID(); sessionStorage.setItem('trossen-recording-tab', tab); }
+  if (!tab) { tab = uuid(); sessionStorage.setItem('trossen-recording-tab', tab); }
   return `${id}-${tab}`;
 }
 

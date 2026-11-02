@@ -137,7 +137,7 @@
     </div>
     <p class="notice">Raises one selected arm with its tool pointing vertically up. Up sets the verified north base heading, resets wrist yaw and tool roll, and opens the gripper.</p>
   </details>
-  <details class="puppet-section" aria-label="Puppet mode" open>
+  <details class="puppet-section" aria-label="Puppet mode">
     <summary class="section-title"><h3>Puppet mode</h3><span>Choose left or right <span class="section-chevron" aria-hidden="true">›</span></span></summary>
     <div class="preset-grid">
       {#each ['left', 'right'] as choice}

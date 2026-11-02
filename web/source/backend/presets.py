@@ -11,7 +11,6 @@ READ_DEADLINE_SECONDS = 0.15
 SETTLE_SECONDS = 1.0
 POSITION_ERROR_RAD = 0.03
 INITIAL_OFFSET_RAD = 0.002
-SPEED_LIMIT_RAD_S = 1.0
 STATIONARY_SPEED_RAD_S = 0.05
 ROLES = ("follower_left", "follower_right", "leader_left", "leader_right")
 
@@ -232,8 +231,8 @@ class Presets:
                     raise ValueError("Unexpected preset joint modes")
                 if not all(lo <= q <= hi for q, (lo, hi) in zip(positions, self.feedback_bounds)):
                     raise ValueError("Preset feedback exceeded factory tolerance")
-                if max(map(abs, velocity[:6])) > SPEED_LIMIT_RAD_S or abs(velocity[6]) > self.velocity_bounds[6]:
-                    raise ValueError("Preset speed guard exceeded one radian per second")
+                if any(abs(value) > bound for value, bound in zip(velocity, self.velocity_bounds)):
+                    raise ValueError("Preset velocity exceeded controller configured tolerance")
                 elapsed = time.monotonic()-self.started
                 with self.lock:
                     self.state["remaining_s"] = max(0, DURATION_SECONDS-elapsed)

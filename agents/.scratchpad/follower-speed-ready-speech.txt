@@ -1,0 +1,1 @@
+Marvin here, the three times follower speed option is ready to test, and the previous working version is saved in a commit labeled safe. All four arms are in the Up pose and idle with no reported controller errors; refresh the dashboard to test, or select one times speed before enabling a pair to compare with the previous limits.

@@ -111,7 +111,7 @@
 </script>
 
 
-<button class="control-launch" onclick={open}>Robot controls <span>↗</span></button>
+<button class="control-launch" onclick={open}>Robot controls</button>
 <dialog bind:this={dialog} class="control-modal" oncancel={(event) => { event.preventDefault(); close(); }}>
   <header><div><p class="eyebrow">TROSSEN / OPERATOR CONTROL</p><h2>Choose a movement.</h2></div><button class="icon-button" onclick={close} aria-label="Close robot controls">×</button></header>
   <div class="control-state" role="status"><span>Independent arm controls</span><span>{keys.filter(busy).length} in use</span></div>

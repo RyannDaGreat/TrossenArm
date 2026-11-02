@@ -29,10 +29,12 @@ export function createCapture(clientId, report) {
   let sessionId = null, stream = null, recorder = null, mediaMime = null, sequence = 0, queue = Promise.resolve();
   let events = [], timer = null, xr = null, finishing = null, xrFrames = 0;
   const listeners = [];
+  let audioContext = null, analyser = null, samples = null;
+  const METER_FFT_SIZE = 256;
   /** Query. Return current participant route. @returns {string} Relative path. @example base() // '/api/recording/session/clients/browser-1' */
   function base() { return `/api/recording/${sessionId}/clients/${clientId}`; }
   /** Command. Queue an observed raw event with browser clock readings. @param {string} type Event name. @param {object} data Raw data. @returns {void} @example event('visibility', {state:'hidden'}) // queued */
-  function event(type, data) { if (sessionId) { if (type === 'xr_frame') xrFrames++; events.push({ type, ...clocks(), ...data }); } }
+  function event(type, data) { if (type === 'xr_frame') xrFrames++; if (sessionId) { events.push({ type, ...clocks(), ...data }); } }
   /** Command. Serialize an upload; failure remains visible and stops later uploads. @param {Function} operation Upload operation. @returns {Promise<void>} Pending chain. @example enqueue(async () => {}) // pending */
   function enqueue(operation) { queue = queue.then(operation); queue.catch(report); return queue; }
   /** Command. Upload current event batch in order. @returns {Promise<void>} Upload chain. @example flush() // pending */
@@ -48,32 +50,48 @@ export function createCapture(clientId, report) {
     const before = clocks(); const server = await request('/api/recording/clock'); const after = clocks();
     event('clock_sync', { before, after, server, round_trip_ms: after.client_monotonic_ms - before.client_monotonic_ms });
   }
-  /** Command. Obtain selected camera/microphone with browser permission. @param {boolean} video Capture camera. @param {boolean} audio Capture microphone. @returns {Promise<MediaStream|null>} Active tracks. @example prepare(true, true) // permission request */
-  async function prepare(video, audio) {
-    if (stream) stream.getTracks().forEach(track => track.stop());
-    stream = null;
-    if (video || audio) {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone capture require HTTPS or localhost and a supported browser.');
-      stream = await navigator.mediaDevices.getUserMedia({ video, audio });
+  /** Command. Obtain available camera and microphone independently. @returns {Promise<MediaStream>} Active tracks. @example prepare() // requests device permissions */
+  async function prepare() {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone need HTTPS and browser support.');
+    if (recorder) { await resumeAudio(); return stream; }
+    const nextStream = new MediaStream(stream?.getTracks().filter(track => track.readyState === 'live') || []);
+    const requests = ['video', 'audio'].filter(kind => !nextStream.getTracks().some(track => track.kind === kind && track.readyState === 'live'));
+    const results = await Promise.allSettled(requests.map(kind => navigator.mediaDevices.getUserMedia({ [kind]: true })));
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'fulfilled') result.value.getTracks().forEach(track => nextStream.addTrack(track));
+      else report(new Error(requests[index] + ': ' + result.reason));
     }
-    if (sessionId && stream) startMedia();
+    stream = nextStream;
+    if (stream.getAudioTracks().length && !analyser) {
+      audioContext ||= new AudioContext(); analyser = audioContext.createAnalyser(); analyser.fftSize = METER_FFT_SIZE;
+      samples = new Uint8Array(analyser.fftSize); audioContext.createMediaStreamSource(stream).connect(analyser);
+    }
+    if (sessionId && !recorder && stream.getTracks().length) startMedia();
     return stream;
+  }
+  /** Command. Resume microphone metering on a browser gesture. @returns {Promise<void>} @example resumeAudio() // enables live level */
+  async function resumeAudio() { audioContext ||= new AudioContext(); await audioContext.resume(); }
+  /** Query. Measure current microphone amplitude, from zero to one. @returns {number} Peak level. @example level() // 0.24 */
+  function level() {
+    if (!analyser) return 0;
+    analyser.getByteTimeDomainData(samples);
+    return Math.max(...samples.map(value => Math.abs(value - 128))) / 128;
   }
   /** Command. Join a server session, record identity, clocks, and permitted tracks. @param {string} id Session ID. @param {string} name Human device name. @returns {Promise<void>} @example join('session-1', 'Laptop') // records this browser */
   async function join(id, name) {
     if (sessionId === id) return;
     if (sessionId) await finish();
-    sessionId = id; xrFrames = 0; mediaMime = null; sequence = 0; queue = Promise.resolve(); events = [];
+    sessionId = id; mediaMime = null; sequence = 0; queue = Promise.resolve(); events = [];
     event('browser_metadata', { name, device_type: localStorage.getItem('trossen-recording-type') || 'browser', device_type_source: localStorage.getItem('trossen-recording-type') ? 'user_selected' : 'default', client_id: clientId, device_id: localStorage.getItem('trossen-recording-client'), user_agent: navigator.userAgent, platform: navigator.platform, language: navigator.language, languages: navigator.languages, hardware_concurrency: navigator.hardwareConcurrency, device_memory_gb: navigator.deviceMemory, screen: { width: screen.width, height: screen.height, color_depth: screen.colorDepth, pixel_ratio: devicePixelRatio }, viewport: { width: innerWidth, height: innerHeight }, secure_context: isSecureContext, xr_available: !!navigator.xr, media_tracks: stream?.getTracks().map(track => ({ kind: track.kind, label: track.label, settings: track.getSettings(), capabilities: track.getCapabilities?.() })) || [] });
     await sync();
     if (navigator.mediaDevices?.enumerateDevices) event('media_devices', { devices: (await navigator.mediaDevices.enumerateDevices()).map(device => device.toJSON()) });
-    if (stream) startMedia();
+    if (stream?.getTracks().length) startMedia();
     timer = setInterval(() => { sync().then(flush).catch(report); }, SENSOR_BATCH_MS);
     await flush();
   }
   /** Command. Attach the permitted stream to the current session. @returns {void} @example startMedia() // starts MediaRecorder */
   function startMedia() {
-    if (stream) {
+    if (stream?.getTracks().length && !recorder) {
       event('media_tracks', { tracks: stream.getTracks().map(track => ({ kind: track.kind, label: track.label, settings: track.getSettings(), capabilities: track.getCapabilities?.() })) });
       const video = stream.getVideoTracks().length > 0;
       const mimeType = MIME_TYPES.find(type => type.startsWith(video ? 'video/' : 'audio/') && MediaRecorder.isTypeSupported(type));
@@ -97,14 +115,12 @@ export function createCapture(clientId, report) {
     if (!sessionId) return Promise.resolve();
     finishing = (async () => {
       clearInterval(timer);
-      if (xr) await xr.end();
       if (recorder && recorder.state !== 'inactive') await new Promise(resolve => { recorder.addEventListener('stop', resolve, { once: true }); recorder.stop(); });
       event('browser_stop', {}); await flush();
       if (recorder) await request(`${base()}/media?mime=${encodeURIComponent(mediaMime || recorder.mimeType)}&sequence=${sequence}&final=true`, { method: 'POST', body: new Blob() });
       await request(`${base()}/finish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     })().finally(() => {
       sessionId = null; recorder = null; finishing = null;
-      if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
     });
     return finishing;
   }
@@ -115,13 +131,14 @@ export function createCapture(clientId, report) {
     for (const [index, [name, api]] of candidates.entries()) {
       if (!api) { event('sensor_unavailable', { sensor: name }); continue; }
       if (permissions[index] !== 'granted') throw new Error(`${name} permission denied`);
+      if (listeners.some(([registered]) => registered === name)) continue;
       const listener = e => event(name, { event_timestamp_ms: e.timeStamp, alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: e.absolute, acceleration: e.acceleration && { x: e.acceleration.x, y: e.acceleration.y, z: e.acceleration.z }, acceleration_including_gravity: e.accelerationIncludingGravity && { x: e.accelerationIncludingGravity.x, y: e.accelerationIncludingGravity.y, z: e.accelerationIncludingGravity.z }, rotation_rate: e.rotationRate && { alpha: e.rotationRate.alpha, beta: e.rotationRate.beta, gamma: e.rotationRate.gamma }, interval_ms: e.interval });
       window.addEventListener(name, listener); listeners.push([name, listener]);
     }
   }
   /** Command. Enter immersive VR and save each frame's viewer and eye transforms. @returns {Promise<void>} @example startVR() // headset permission and pose recording */
   async function startVR() {
-    if (!sessionId) throw new Error('Start a recording session before entering VR.');
+    if (xr) return;
     if (!navigator.xr) throw new Error('Immersive WebXR is unavailable in this browser.');
     xr = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
     const canvas = document.createElement('canvas'); const gl = canvas.getContext('webgl', { xrCompatible: true });
@@ -141,6 +158,6 @@ export function createCapture(clientId, report) {
     xr.requestAnimationFrame(frameLoop);
   }
   /** Command. Remove listeners and release local devices on component teardown. @returns {void} @example dispose() // capture released */
-  function dispose() { clearInterval(timer); listeners.forEach(([name, listener]) => window.removeEventListener(name, listener)); finish().catch(report); }
-  return { prepare, join, finish, sensors, startVR, dispose, event, get stream() { return stream; }, get xrFrames() { return xrFrames; }, get sessionId() { return sessionId; }, get vrActive() { return xr !== null; } };
+  function dispose() { clearInterval(timer); listeners.forEach(([name, listener]) => window.removeEventListener(name, listener)); finish().catch(report).finally(() => { stream?.getTracks().forEach(track => track.stop()); stream = null; if (xr) xr.end().catch(report); if (audioContext) audioContext.close().catch(report); }); }
+  return { prepare, resumeAudio, level, join, finish, sensors, startVR, dispose, event, get stream() { return stream; }, get xrFrames() { return xrFrames; }, get sessionId() { return sessionId; }, get vrActive() { return xr !== null; } };
 }

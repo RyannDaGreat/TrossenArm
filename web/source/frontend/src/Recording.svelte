@@ -5,7 +5,7 @@
   const POLL_MS = 1000;
   const secure = window.isSecureContext;
   let status = $state(null), error = $state(''), busy = $state(false), name = $state('');
-  let video = $state(false), audio = $state(false), enabled = $state(false), sensorEnabled = $state(false), vr = $state(false);
+  let enabled = $state(false), vr = $state(false), micLevel = $state(0), meterFrame;
   let pendingClients = $derived(Object.values(status?.clients || {}).filter(client => !client.complete && !client.error).length);
   let capture, clientId, mounted = true, timer;
   let deviceType = $state('browser'), xrSupported = $state(false), xrFrames = $state(0), preview = $state(null), previewElement = $state(null);
@@ -28,7 +28,7 @@
       vr = capture.vrActive; xrFrames = capture.xrFrames; preview = capture.stream;
       if (!busy) {
         if (status.active && !status.stopping && capture.sessionId !== status.session_id) await capture.join(status.session_id, name);
-        if ((!status.active || status.stopping) && capture.sessionId) { await capture.finish(); enabled = false; vr = false; }
+        if ((!status.active || status.stopping) && capture.sessionId) { await capture.finish(); }
       }
     } catch (failure) { report(failure); }
     finally { if (mounted) timer = setTimeout(poll, POLL_MS); }
@@ -36,29 +36,35 @@
   /** Command. Start the shared recording session or stop and drain this participant. @returns {Promise<void>} @example toggle() // starts raw recording */
   async function toggle() {
     busy = true; error = '';
+    if (secure) { capture.resumeAudio().catch(report); capture.sensors().catch(report); }
     try {
-      if (status?.active) { status = await request('/api/recording/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); await capture.finish(); enabled = false; vr = false; }
+      if (status?.active) { status = await request('/api/recording/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); await capture.finish(); }
       else { status = await request('/api/recording/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); await capture.join(status.session_id, name); }
     } catch (failure) { report(failure); }
     finally { busy = false; }
   }
   /** Command. Attach permitted local camera/microphone to the current or next session. @returns {Promise<void>} @example enableMedia() // permission dialog */
-  async function enableMedia() {
+  async function enableMedia(gesture = true) {
     busy = true; error = '';
     try {
-      preview = await capture.prepare(video, audio); enabled = true;
+      const operations = [capture.prepare(), capture.sensors()];
+      if (gesture) operations.push(capture.resumeAudio());
+      const results = await Promise.allSettled(operations);
+      results.filter(result => result.status === 'rejected').forEach(result => report(result.reason));
+      preview = capture.stream; enabled = !!preview?.getTracks().length;
       if (status?.active) await capture.join(status.session_id, name);
     } catch (failure) { report(failure); }
     finally { busy = false; }
   }
-  /** Command. Enable optional motion sensors with explicit browser permission. @returns {Promise<void>} @example enableSensors() // sensors enabled */
-  async function enableSensors() { try { await capture.sensors(); sensorEnabled = true; } catch (failure) { report(failure); } }
   /** Command. Enter immersive VR after a user gesture. @returns {Promise<void>} @example enterVR() // opens VR */
-  async function enterVR() { try { await capture.startVR(); vr = true; } catch (failure) { report(failure); } }
+  async function enterVR() { capture.resumeAudio().catch(report); capture.sensors().catch(report); try { await capture.startVR(); vr = true; } catch (failure) { report(failure); } }
   onMount(() => {
-    try { clientId = identity(); name = localStorage.getItem('trossen-recording-name') || 'Browser'; if (/^(MacIntel|MacPPC|Win32|Linux.*|Browser) [a-f0-9]{6}$/i.test(name)) name = 'Browser'; deviceType = localStorage.getItem('trossen-recording-type') || 'browser'; capture = createCapture(clientId, report); if (secure && navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(value => xrSupported = value).catch(report); poll(); }
+    try { clientId = identity(); name = localStorage.getItem('trossen-recording-name') || 'Browser'; if (/^(MacIntel|MacPPC|Win32|Linux.*|Browser) [a-f0-9]{6}$/i.test(name)) name = 'Browser'; deviceType = localStorage.getItem('trossen-recording-type') || 'browser'; capture = createCapture(clientId, report); if (secure && navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(value => xrSupported = value).catch(report); poll(); if (secure) enableMedia(false);
+      /** Command. Refresh live microphone amplitude independently of recording. @returns {void} @example meter() // updates the meter */
+      function meter() { micLevel = capture.level(); meterFrame = requestAnimationFrame(meter); }
+      meter(); }
     catch (failure) { report(failure); }
-    return () => { mounted = false; clearTimeout(timer); capture?.dispose(); };
+    return () => { mounted = false; cancelAnimationFrame(meterFrame); clearTimeout(timer); capture?.dispose(); };
   });
 </script>
 
@@ -73,12 +79,10 @@
     <label>Device name <input aria-label="Recording device name" bind:value={name} onchange={saveName} /></label>
     {#if !secure}<span>Camera, microphone and motion sensors need HTTPS</span>{/if}
     {#if secure}
-    <label><input type="checkbox" bind:checked={video} disabled={enabled || busy} /> This browser's camera</label>
-    <label><input type="checkbox" bind:checked={audio} disabled={enabled || busy} /> Microphone</label>
-    <button disabled={busy || enabled || (!video && !audio)} onclick={enableMedia}>{enabled ? 'Device capture enabled' : 'Enable selected devices'}</button>
-    <button disabled={sensorEnabled || busy} onclick={enableSensors}>{sensorEnabled ? 'Motion sensors enabled' : 'Enable motion sensors'}</button>
+    <button disabled={busy} onclick={() => enableMedia()}>{enabled ? 'Check devices / enable audio' : 'Enable devices'}</button>
+    {#if preview?.getAudioTracks().length}<label>Microphone <meter min="0" max="1" value={micLevel} aria-label="Live microphone level"></meter></label>{/if}
     {/if}
-    <button disabled={!secure || !xrSupported || !status?.active || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR / record pose'}</button>
+    <button disabled={!secure || !xrSupported || vr || busy} onclick={enterVR}>{vr ? 'VR active' : 'Enter VR'}</button>
     {#if !secure}<span>VR unavailable over HTTP</span>{:else if !xrSupported}<span>VR unavailable in this browser</span>{/if}
   </div>
   {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open. Starting another session closes uploads for this session.</p>{/if}

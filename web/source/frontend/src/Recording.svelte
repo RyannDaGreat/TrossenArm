@@ -82,9 +82,10 @@
   </div>
   {#if !status?.active && pendingClients}<p class="notice" aria-live="polite">Waiting for {pendingClients} browser uploads to finish. Keep their pages open. Starting another session closes uploads for this session.</p>{/if}
   {#if status?.dropped_records}<p class="error-banner" role="alert">Dropped recording records: {status.dropped_records}. This session is incomplete.</p>{/if}
-  {#if status?.session_id}<p class="recording-session" aria-label="Recording totals">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')} · {cameraCount} cameras · {videoSeconds}s video · {status.written_records || 0} records{#if uploadedBytes} · {(uploadedBytes / 1e6).toFixed(1)} MB uploaded{/if} · {xrFrames} XR frames</p>{/if}
+  {#if status?.session_id}<p class="recording-session" aria-label="Recording totals">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')} · {cameraCount} cameras · {videoSeconds}s total video · {status.written_records || 0} records{#if uploadedBytes} · {(uploadedBytes / 1e6).toFixed(1)} MB uploaded{/if} · {xrFrames} XR frames</p>{/if}
   {#if preview?.getVideoTracks().length}<video class="recording-preview" bind:this={previewElement} autoplay muted playsinline aria-label="This browser camera preview"><track kind="captions" /></video>{/if}
   {#if status?.errors?.length}<p class="error-banner" role="alert">{status.errors.join('; ')}</p>{/if}
   {#if status?.error}<p class="error-banner" role="alert">{status.error}</p>{/if}
   {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 </section>
+

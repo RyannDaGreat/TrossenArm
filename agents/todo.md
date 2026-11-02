@@ -1,3 +1,8 @@
+| # | Item | Product LOC | Deadline | Status |
+|---|---|---:|---|---|
+| 7 | Headset identity and recording indicator | +18 | Completed19:24EST, within8minutes | 906dedf; live recording/preview/mobile passed; review pending |
+| 8 | Intranet controls and arrow | −4 | Completed19:24EST | 1a21d16,1b32f0d; restarted, no push; review pending |
+
 # REVIEW CHECKLIST — raw recording sessions
 | # | Item | Product LOC | Deadline (Eastern) | Status |
 |---|---|---|---|---|
@@ -109,3 +114,8 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 - [x] Deploy HTTP without TLS; preserve sole motor owner and guards.
 - [x] Remove recording-panel explanatory clutter and hide unsupported device capture controls.
 - [x] Verify LAN page and recording start/stop, then open browser.
+
+## Intranet deployment complete
+- [x] Headset identity, preview and compact recording counters checked.
+- [x] Intranet controls tested, server restarted and live recording checked.
+

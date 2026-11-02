@@ -22,8 +22,7 @@ h2 { font-size: var(--section); font-weight: 500; }
 h3 { font-size: var(--body); font-weight: 500; text-transform: uppercase; }
 .masthead { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: var(--rule) solid var(--ink); margin-bottom: var(--space-xl); }
 .eyebrow { font-size: var(--small); letter-spacing: var(--tracking); margin-bottom: var(--space-sm); }
-.connection { display: flex; flex-direction: column; gap: var(--space-xs); font-size: var(--small); }
-.connection > strong { color: var(--green); letter-spacing: var(--tracking); }
+.connection { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--small); }
 main { display: flex; flex-wrap: wrap; gap: var(--space-xl); align-items: start; }
 .camera-panel { flex: 3 1 var(--camera-min); min-width: 0; }
 .geometry-panel { flex: 2 1 var(--geometry-min); min-width: 0; }

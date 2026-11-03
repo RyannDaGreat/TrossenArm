@@ -1,0 +1,1018 @@
+{
+  "duration_s": 696.26306,
+  "kinds": {
+    "robot": 43281,
+    "camera": 83556
+  },
+  "other_examples": {},
+  "arms": {
+    "leader_left": {
+      "samples": 10829,
+      "span": [
+        0.005087667,
+        696.21229675
+      ],
+      "interval_ms_percentiles": [
+        63.65493750003992,
+        73.5393291500003,
+        76.62522474999548,
+        106.9519999999784
+      ],
+      "transitions": [
+        {
+          "t": 0.005087667,
+          "ready": true,
+          "error": null,
+          "modes": [
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort"
+          ]
+        }
+      ],
+      "position_ranges": [
+        [
+          -0.5895704627037048,
+          0.23632410168647766
+        ],
+        [
+          0.9634165167808533,
+          2.424849271774292
+        ],
+        [
+          0.34809643030166626,
+          2.3584725856781006
+        ],
+        [
+          -1.593614101409912,
+          1.575303316116333
+        ],
+        [
+          -1.6000992059707642,
+          1.5939955711364746
+        ],
+        [
+          -3.1549935340881348,
+          3.165674924850464
+        ],
+        [
+          -0.00044561177492141724,
+          0.03531676530838013
+        ]
+      ],
+      "max_abs_velocity": [
+        1.0329670906066895,
+        1.08669114112854,
+        1.7753357887268066,
+        2.703296661376953,
+        3.0256409645080566,
+        4.227106094360352,
+        0.0753205195069313
+      ],
+      "max_velocity_times": [
+        209.970420709,
+        65.654067292,
+        55.218815584,
+        116.625658292,
+        188.2824805,
+        258.662089167,
+        106.731204125
+      ],
+      "gripper_external_range_N": [
+        -58.76741409301758,
+        38.912628173828125
+      ],
+      "control_timing_examples": [],
+      "activity_bins": [
+        {
+          "start": 0,
+          "max_arm_speed": 1.8534798622131348,
+          "gripper_range_mm": 28.21536175906658,
+          "max_gripper_external_N": 15.655147552490234,
+          "arm_range_rad": 1.664377748966217
+        },
+        {
+          "start": 30,
+          "max_arm_speed": 1.7753357887268066,
+          "gripper_range_mm": 0.0400543212890625,
+          "max_gripper_external_N": 15.655155181884766,
+          "arm_range_rad": 1.1333639025688171
+        },
+        {
+          "start": 60,
+          "max_arm_speed": 3.142857074737549,
+          "gripper_range_mm": 23.412106558680534,
+          "max_gripper_external_N": 16.120285034179688,
+          "arm_range_rad": 2.769130989909172
+        },
+        {
+          "start": 90,
+          "max_arm_speed": 2.703296661376953,
+          "gripper_range_mm": 35.09145602583885,
+          "max_gripper_external_N": 14.259720802307129,
+          "arm_range_rad": 2.3083086013793945
+        },
+        {
+          "start": 120,
+          "max_arm_speed": 2.190476179122925,
+          "gripper_range_mm": 16.06202684342861,
+          "max_gripper_external_N": 26.353897094726562,
+          "arm_range_rad": 2.893873542547226
+        },
+        {
+          "start": 150,
+          "max_arm_speed": 1.4871795177459717,
+          "gripper_range_mm": 18.752383068203926,
+          "max_gripper_external_N": 18.446014404296875,
+          "arm_range_rad": 1.2573434114456177
+        },
+        {
+          "start": 180,
+          "max_arm_speed": 3.0256409645080566,
+          "gripper_range_mm": 28.15861999988556,
+          "max_gripper_external_N": 21.09116554260254,
+          "arm_range_rad": 2.2274357080459595
+        },
+        {
+          "start": 210,
+          "max_arm_speed": 3.655677556991577,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 14.259664535522461,
+          "arm_range_rad": 1.2394140362739563
+        },
+        {
+          "start": 240,
+          "max_arm_speed": 4.227106094360352,
+          "gripper_range_mm": 20.134279504418373,
+          "max_gripper_external_N": 14.259719848632812,
+          "arm_range_rad": 5.578316926956177
+        },
+        {
+          "start": 270,
+          "max_arm_speed": 2.424908399581909,
+          "gripper_range_mm": 20.241092890501022,
+          "max_gripper_external_N": 20.306354522705078,
+          "arm_range_rad": 2.087434232234955
+        },
+        {
+          "start": 300,
+          "max_arm_speed": 1.2527472972869873,
+          "gripper_range_mm": 0.5674455314874649,
+          "max_gripper_external_N": 30.074609756469727,
+          "arm_range_rad": 0.6874189376831055
+        },
+        {
+          "start": 330,
+          "max_arm_speed": 0.4615384638309479,
+          "gripper_range_mm": 15.197508037090302,
+          "max_gripper_external_N": 31.00545883178711,
+          "arm_range_rad": 0.19111919403076172
+        },
+        {
+          "start": 360,
+          "max_arm_speed": 1.6190476417541504,
+          "gripper_range_mm": 19.75375786423683,
+          "max_gripper_external_N": 58.76741409301758,
+          "arm_range_rad": 1.1024643331766129
+        },
+        {
+          "start": 390,
+          "max_arm_speed": 2.2344322204589844,
+          "gripper_range_mm": 18.68896372616291,
+          "max_gripper_external_N": 31.93731689453125,
+          "arm_range_rad": 1.1112383008003235
+        },
+        {
+          "start": 420,
+          "max_arm_speed": 1.5457875728607178,
+          "gripper_range_mm": 18.23834702372551,
+          "max_gripper_external_N": 31.935169219970703,
+          "arm_range_rad": 0.9853513240814209
+        },
+        {
+          "start": 450,
+          "max_arm_speed": 1.384615421295166,
+          "gripper_range_mm": 31.68345056474209,
+          "max_gripper_external_N": 32.865478515625,
+          "arm_range_rad": 0.6717784404754639
+        },
+        {
+          "start": 480,
+          "max_arm_speed": 0.593406617641449,
+          "gripper_range_mm": 0.5340669304132462,
+          "max_gripper_external_N": 36.586605072021484,
+          "arm_range_rad": 0.34370945394039154
+        },
+        {
+          "start": 510,
+          "max_arm_speed": 0.5201465487480164,
+          "gripper_range_mm": 20.942052826285362,
+          "max_gripper_external_N": 31.47002410888672,
+          "arm_range_rad": 0.2647440229775384
+        },
+        {
+          "start": 540,
+          "max_arm_speed": 0.8131868243217468,
+          "gripper_range_mm": 15.060653910040855,
+          "max_gripper_external_N": 31.935253143310547,
+          "arm_range_rad": 0.45128560066223145
+        },
+        {
+          "start": 570,
+          "max_arm_speed": 1.5018315315246582,
+          "gripper_range_mm": 25.508316233754158,
+          "max_gripper_external_N": 32.865455627441406,
+          "arm_range_rad": 1.2363622784614563
+        },
+        {
+          "start": 600,
+          "max_arm_speed": 0.5054945349693298,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 28.21402359008789,
+          "arm_range_rad": 0.19836729764938354
+        },
+        {
+          "start": 630,
+          "max_arm_speed": 1.6190476417541504,
+          "gripper_range_mm": 18.68562400341034,
+          "max_gripper_external_N": 38.912628173828125,
+          "arm_range_rad": 1.7864500284194946
+        },
+        {
+          "start": 660,
+          "max_arm_speed": 0.9597069621086121,
+          "gripper_range_mm": 17.740998417139053,
+          "max_gripper_external_N": 29.609455108642578,
+          "arm_range_rad": 0.5947203785181046
+        },
+        {
+          "start": 690,
+          "max_arm_speed": 0.03663003817200661,
+          "gripper_range_mm": 0.003337860107421875,
+          "max_gripper_external_N": 12.399147033691406,
+          "arm_range_rad": 0.0003814995288848877
+        }
+      ]
+    },
+    "follower_right": {
+      "samples": 10812,
+      "span": [
+        0.0281695,
+        696.245405584
+      ],
+      "interval_ms_percentiles": [
+        63.864542000033,
+        73.49110399999859,
+        76.74992860002588,
+        107.83879100000604
+      ],
+      "transitions": [
+        {
+          "t": 0.0281695,
+          "ready": true,
+          "error": null,
+          "modes": [
+            "position",
+            "position",
+            "position",
+            "position",
+            "position",
+            "position",
+            "position"
+          ]
+        }
+      ],
+      "position_ranges": [
+        [
+          -0.17910276353359222,
+          0.810826301574707
+        ],
+        [
+          0.8306630253791809,
+          2.4427785873413086
+        ],
+        [
+          0.6177996397018433,
+          2.3607614040374756
+        ],
+        [
+          -1.579118013381958,
+          0.5273899435997009
+        ],
+        [
+          -0.3999771177768707,
+          1.4707789421081543
+        ],
+        [
+          -1.275081992149353,
+          3.1427862644195557
+        ],
+        [
+          -0.001114141196012497,
+          0.04003896564245224
+        ]
+      ],
+      "max_abs_velocity": [
+        1.946276068687439,
+        1.692307710647583,
+        1.037851095199585,
+        2.219780206680298,
+        2.1318681240081787,
+        2.8205127716064453,
+        0.08698718249797821
+      ],
+      "max_velocity_times": [
+        128.855294792,
+        134.696079584,
+        301.153142625,
+        191.39637325,
+        176.995341167,
+        353.6809435,
+        550.654404834
+      ],
+      "gripper_external_range_N": [
+        -110.96630096435547,
+        61.670188903808594
+      ],
+      "control_timing_examples": [],
+      "activity_bins": [
+        {
+          "start": 0,
+          "max_arm_speed": 1.750915765762329,
+          "gripper_range_mm": 2.5568418204784393,
+          "max_gripper_external_N": 16.516481399536133,
+          "arm_range_rad": 1.1776150166988373
+        },
+        {
+          "start": 30,
+          "max_arm_speed": 1.4969475269317627,
+          "gripper_range_mm": 11.525807902216911,
+          "max_gripper_external_N": 87.68402099609375,
+          "arm_range_rad": 1.5781643092632294
+        },
+        {
+          "start": 60,
+          "max_arm_speed": 1.9853479862213135,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 83.96170043945312,
+          "arm_range_rad": 0.8861677199602127
+        },
+        {
+          "start": 90,
+          "max_arm_speed": 1.2087912559509277,
+          "gripper_range_mm": 0.0667572021484375,
+          "max_gripper_external_N": 83.958251953125,
+          "arm_range_rad": 0.7034409046173096
+        },
+        {
+          "start": 120,
+          "max_arm_speed": 1.946276068687439,
+          "gripper_range_mm": 15.541311353445053,
+          "max_gripper_external_N": 83.49480438232422,
+          "arm_range_rad": 1.6285191178321838
+        },
+        {
+          "start": 150,
+          "max_arm_speed": 2.1318681240081787,
+          "gripper_range_mm": 15.734911896288395,
+          "max_gripper_external_N": 91.48245239257812,
+          "arm_range_rad": 0.8609902858734131
+        },
+        {
+          "start": 180,
+          "max_arm_speed": 2.2930402755737305,
+          "gripper_range_mm": 0.010013580322265625,
+          "max_gripper_external_N": 83.95781707763672,
+          "arm_range_rad": 2.6668954640626907
+        },
+        {
+          "start": 210,
+          "max_arm_speed": 1.4578754901885986,
+          "gripper_range_mm": 4.5562488958239555,
+          "max_gripper_external_N": 90.49463653564453,
+          "arm_range_rad": 1.5827420920832083
+        },
+        {
+          "start": 240,
+          "max_arm_speed": 1.2527472972869873,
+          "gripper_range_mm": 0.0133514404296875,
+          "max_gripper_external_N": 83.95878601074219,
+          "arm_range_rad": 0.834287017583847
+        },
+        {
+          "start": 270,
+          "max_arm_speed": 1.7362637519836426,
+          "gripper_range_mm": 8.471617475152016,
+          "max_gripper_external_N": 96.07733154296875,
+          "arm_range_rad": 1.271076500415802
+        },
+        {
+          "start": 300,
+          "max_arm_speed": 1.3406593799591064,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 83.49671173095703,
+          "arm_range_rad": 1.1295490264892578
+        },
+        {
+          "start": 330,
+          "max_arm_speed": 2.8205127716064453,
+          "gripper_range_mm": 0.5307290703058243,
+          "max_gripper_external_N": 84.88397979736328,
+          "arm_range_rad": 3.6484320759773254
+        },
+        {
+          "start": 360,
+          "max_arm_speed": 2.5421245098114014,
+          "gripper_range_mm": 9.930282831192017,
+          "max_gripper_external_N": 85.3576431274414,
+          "arm_range_rad": 3.134584551677108
+        },
+        {
+          "start": 390,
+          "max_arm_speed": 2.732600688934326,
+          "gripper_range_mm": 25.80205351114273,
+          "max_gripper_external_N": 88.67352294921875,
+          "arm_range_rad": 2.3361562192440033
+        },
+        {
+          "start": 420,
+          "max_arm_speed": 2.7912087440490723,
+          "gripper_range_mm": 38.95008563995361,
+          "max_gripper_external_N": 90.54976654052734,
+          "arm_range_rad": 2.410162553191185
+        },
+        {
+          "start": 450,
+          "max_arm_speed": 2.6300365924835205,
+          "gripper_range_mm": 38.92671875655651,
+          "max_gripper_external_N": 86.32328033447266,
+          "arm_range_rad": 1.6647591888904572
+        },
+        {
+          "start": 480,
+          "max_arm_speed": 2.5714285373687744,
+          "gripper_range_mm": 35.61551310122013,
+          "max_gripper_external_N": 85.37609100341797,
+          "arm_range_rad": 2.652780920267105
+        },
+        {
+          "start": 510,
+          "max_arm_speed": 1.8974359035491943,
+          "gripper_range_mm": 30.762191861867905,
+          "max_gripper_external_N": 94.28948974609375,
+          "arm_range_rad": 1.3225757703185081
+        },
+        {
+          "start": 540,
+          "max_arm_speed": 2.2930402755737305,
+          "gripper_range_mm": 39.30724039673805,
+          "max_gripper_external_N": 110.96630096435547,
+          "arm_range_rad": 2.7821011543273926
+        },
+        {
+          "start": 570,
+          "max_arm_speed": 2.190476179122925,
+          "gripper_range_mm": 29.33022566139698,
+          "max_gripper_external_N": 89.144775390625,
+          "arm_range_rad": 1.8272678852081299
+        },
+        {
+          "start": 600,
+          "max_arm_speed": 2.366300344467163,
+          "gripper_range_mm": 34.51733663678169,
+          "max_gripper_external_N": 96.0789794921875,
+          "arm_range_rad": 2.315175026655197
+        },
+        {
+          "start": 630,
+          "max_arm_speed": 1.6190476417541504,
+          "gripper_range_mm": 25.92555619776249,
+          "max_gripper_external_N": 88.65900421142578,
+          "arm_range_rad": 0.7282368093729019
+        },
+        {
+          "start": 660,
+          "max_arm_speed": 2.395604372024536,
+          "gripper_range_mm": 36.29978373646736,
+          "max_gripper_external_N": 103.5354995727539,
+          "arm_range_rad": 1.9565880270674825
+        },
+        {
+          "start": 690,
+          "max_arm_speed": 0.03663003817200661,
+          "gripper_range_mm": 0.003337860107421875,
+          "max_gripper_external_N": 5.815040111541748,
+          "arm_range_rad": 0.0003814697265625
+        }
+      ]
+    },
+    "leader_right": {
+      "samples": 10812,
+      "span": [
+        0.030017417,
+        696.247510209
+      ],
+      "interval_ms_percentiles": [
+        64.1335840000039,
+        73.5316245000206,
+        76.61888719998728,
+        108.03629100001899
+      ],
+      "transitions": [
+        {
+          "t": 0.030017417,
+          "ready": true,
+          "error": null,
+          "modes": [
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort",
+            "external_effort"
+          ]
+        }
+      ],
+      "position_ranges": [
+        [
+          -0.17795833945274353,
+          0.810826301574707
+        ],
+        [
+          0.8306630253791809,
+          2.4404897689819336
+        ],
+        [
+          0.5590524077415466,
+          2.361905813217163
+        ],
+        [
+          -1.6042953729629517,
+          0.5617227554321289
+        ],
+        [
+          -0.36755168437957764,
+          1.4715418815612793
+        ],
+        [
+          -1.2739375829696655,
+          3.1660563945770264
+        ],
+        [
+          -0.0003663618117570877,
+          0.04084014892578125
+        ]
+      ],
+      "max_abs_velocity": [
+        0.5982906222343445,
+        0.9645910263061523,
+        1.6678876876831055,
+        2.307692289352417,
+        2.615384578704834,
+        4.153846263885498,
+        0.09185897558927536
+      ],
+      "max_velocity_times": [
+        128.734848042,
+        300.881864834,
+        292.616923584,
+        86.603837084,
+        176.998187167,
+        611.690618334,
+        468.933561542
+      ],
+      "gripper_external_range_N": [
+        -64.81482696533203,
+        19.8421688079834
+      ],
+      "control_timing_examples": [],
+      "activity_bins": [
+        {
+          "start": 0,
+          "max_arm_speed": 1.7948718070983887,
+          "gripper_range_mm": 2.5668535381555557,
+          "max_gripper_external_N": 16.12000274658203,
+          "arm_range_rad": 1.1783779561519623
+        },
+        {
+          "start": 30,
+          "max_arm_speed": 1.3699634075164795,
+          "gripper_range_mm": 16.973276622593403,
+          "max_gripper_external_N": 16.12000846862793,
+          "arm_range_rad": 1.574349544942379
+        },
+        {
+          "start": 60,
+          "max_arm_speed": 2.8205127716064453,
+          "gripper_range_mm": 0.0133514404296875,
+          "max_gripper_external_N": 16.120006561279297,
+          "arm_range_rad": 0.8949416279792786
+        },
+        {
+          "start": 90,
+          "max_arm_speed": 1.018315076828003,
+          "gripper_range_mm": 4.903391934931278,
+          "max_gripper_external_N": 16.120006561279297,
+          "arm_range_rad": 0.7034409046173096
+        },
+        {
+          "start": 120,
+          "max_arm_speed": 1.443223476409912,
+          "gripper_range_mm": 24.78732354938984,
+          "max_gripper_external_N": 16.120223999023438,
+          "arm_range_rad": 1.798657238483429
+        },
+        {
+          "start": 150,
+          "max_arm_speed": 2.615384578704834,
+          "gripper_range_mm": 23.605704307556152,
+          "max_gripper_external_N": 17.049957275390625,
+          "arm_range_rad": 0.856794074177742
+        },
+        {
+          "start": 180,
+          "max_arm_speed": 3.0842490196228027,
+          "gripper_range_mm": 0.0133514404296875,
+          "max_gripper_external_N": 16.12000846862793,
+          "arm_range_rad": 2.657358705997467
+        },
+        {
+          "start": 210,
+          "max_arm_speed": 1.2380952835083008,
+          "gripper_range_mm": 15.451188199222088,
+          "max_gripper_external_N": 16.119945526123047,
+          "arm_range_rad": 1.5831235443474725
+        },
+        {
+          "start": 240,
+          "max_arm_speed": 0.7838827967643738,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 15.189720153808594,
+          "arm_range_rad": 0.8155947625637054
+        },
+        {
+          "start": 270,
+          "max_arm_speed": 1.6776556968688965,
+          "gripper_range_mm": 19.349871203303337,
+          "max_gripper_external_N": 15.654863357543945,
+          "arm_range_rad": 1.2741283178329468
+        },
+        {
+          "start": 300,
+          "max_arm_speed": 1.4578754901885986,
+          "gripper_range_mm": 0.010013580322265625,
+          "max_gripper_external_N": 15.654864311218262,
+          "arm_range_rad": 1.1005570068955421
+        },
+        {
+          "start": 330,
+          "max_arm_speed": 2.4395604133605957,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 15.654844284057617,
+          "arm_range_rad": 3.6621652245521545
+        },
+        {
+          "start": 360,
+          "max_arm_speed": 2.952380895614624,
+          "gripper_range_mm": 20.187683403491974,
+          "max_gripper_external_N": 19.8421688079834,
+          "arm_range_rad": 3.157091719098389
+        },
+        {
+          "start": 390,
+          "max_arm_speed": 3.7142856121063232,
+          "gripper_range_mm": 36.20298206806183,
+          "max_gripper_external_N": 17.980579376220703,
+          "arm_range_rad": 2.39108869433403
+        },
+        {
+          "start": 420,
+          "max_arm_speed": 2.981684923171997,
+          "gripper_range_mm": 39.09027762711048,
+          "max_gripper_external_N": 44.02840805053711,
+          "arm_range_rad": 2.41092549264431
+        },
+        {
+          "start": 450,
+          "max_arm_speed": 3.142857074737549,
+          "gripper_range_mm": 38.84994797408581,
+          "max_gripper_external_N": 18.44476318359375,
+          "arm_range_rad": 1.6670482456684113
+        },
+        {
+          "start": 480,
+          "max_arm_speed": 2.1758241653442383,
+          "gripper_range_mm": 35.638876259326935,
+          "max_gripper_external_N": 19.84023666381836,
+          "arm_range_rad": 2.6661325991153717
+        },
+        {
+          "start": 510,
+          "max_arm_speed": 1.7362637519836426,
+          "gripper_range_mm": 30.972473323345184,
+          "max_gripper_external_N": 17.98204231262207,
+          "arm_range_rad": 1.320286825299263
+        },
+        {
+          "start": 540,
+          "max_arm_speed": 2.923076868057251,
+          "gripper_range_mm": 38.299188017845154,
+          "max_gripper_external_N": 26.347320556640625,
+          "arm_range_rad": 2.7843899726867676
+        },
+        {
+          "start": 570,
+          "max_arm_speed": 2.058608055114746,
+          "gripper_range_mm": 29.447048902511597,
+          "max_gripper_external_N": 17.05237579345703,
+          "arm_range_rad": 1.8265049159526825
+        },
+        {
+          "start": 600,
+          "max_arm_speed": 4.153846263885498,
+          "gripper_range_mm": 34.19355861842632,
+          "max_gripper_external_N": 64.81482696533203,
+          "arm_range_rad": 2.3132676631212234
+        },
+        {
+          "start": 630,
+          "max_arm_speed": 1.0915751457214355,
+          "gripper_range_mm": 26.049058884382248,
+          "max_gripper_external_N": 24.347454071044922,
+          "arm_range_rad": 0.7282368093729019
+        },
+        {
+          "start": 660,
+          "max_arm_speed": 3.0989010334014893,
+          "gripper_range_mm": 35.79242341220379,
+          "max_gripper_external_N": 34.577880859375,
+          "arm_range_rad": 1.9611657541245222
+        },
+        {
+          "start": 690,
+          "max_arm_speed": 0.03663003817200661,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 15.189725875854492,
+          "arm_range_rad": 0.0
+        }
+      ]
+    },
+    "follower_left": {
+      "samples": 10828,
+      "span": [
+        0.064950334,
+        696.208747
+      ],
+      "interval_ms_percentiles": [
+        63.81458300000986,
+        73.50067519997765,
+        76.85920049998458,
+        97.95012500001121
+      ],
+      "transitions": [
+        {
+          "t": 0.064950334,
+          "ready": true,
+          "error": null,
+          "modes": [
+            "position",
+            "position",
+            "position",
+            "position",
+            "position",
+            "position",
+            "position"
+          ]
+        }
+      ],
+      "position_ranges": [
+        [
+          -0.5895704627037048,
+          0.23785001039505005
+        ],
+        [
+          0.955024003982544,
+          2.4252307415008545
+        ],
+        [
+          0.36373692750930786,
+          2.3569467067718506
+        ],
+        [
+          -1.571869969367981,
+          1.5722514390945435
+        ],
+        [
+          -1.5779736042022705,
+          1.595139980316162
+        ],
+        [
+          -3.125619888305664,
+          3.142404794692993
+        ],
+        [
+          -0.0007861629128456116,
+          0.03531334549188614
+        ]
+      ],
+      "max_abs_velocity": [
+        1.653235673904419,
+        2.210012197494507,
+        0.8424908518791199,
+        2.6886446475982666,
+        3.172161102294922,
+        2.4395604133605957,
+        0.08365385234355927
+      ],
+      "max_velocity_times": [
+        267.607284584,
+        245.777251209,
+        55.596647542,
+        116.814852792,
+        368.368591875,
+        368.368591875,
+        673.173190417
+      ],
+      "gripper_external_range_N": [
+        -101.20677947998047,
+        51.57044219970703
+      ],
+      "control_timing_examples": [],
+      "activity_bins": [
+        {
+          "start": 0,
+          "max_arm_speed": 2.0,
+          "gripper_range_mm": 22.611011750996113,
+          "max_gripper_external_N": 92.79431915283203,
+          "arm_range_rad": 1.6655222177505493
+        },
+        {
+          "start": 30,
+          "max_arm_speed": 1.9316240549087524,
+          "gripper_range_mm": 0.026702880859375,
+          "max_gripper_external_N": 10.466367721557617,
+          "arm_range_rad": 1.1318379193544388
+        },
+        {
+          "start": 60,
+          "max_arm_speed": 2.1758241653442383,
+          "gripper_range_mm": 23.609044030308723,
+          "max_gripper_external_N": 85.3545913696289,
+          "arm_range_rad": 2.7683680094778538
+        },
+        {
+          "start": 90,
+          "max_arm_speed": 2.6886446475982666,
+          "gripper_range_mm": 24.096380919218063,
+          "max_gripper_external_N": 85.35365295410156,
+          "arm_range_rad": 2.3708704710006714
+        },
+        {
+          "start": 120,
+          "max_arm_speed": 2.395604372024536,
+          "gripper_range_mm": 9.376192465424538,
+          "max_gripper_external_N": 85.83989715576172,
+          "arm_range_rad": 2.8942550122737885
+        },
+        {
+          "start": 150,
+          "max_arm_speed": 1.633699655532837,
+          "gripper_range_mm": 11.976423673331738,
+          "max_gripper_external_N": 86.29461669921875,
+          "arm_range_rad": 1.235217809677124
+        },
+        {
+          "start": 180,
+          "max_arm_speed": 2.1318681240081787,
+          "gripper_range_mm": 21.92005980759859,
+          "max_gripper_external_N": 101.20677947998047,
+          "arm_range_rad": 2.227817177772522
+        },
+        {
+          "start": 210,
+          "max_arm_speed": 2.219780206680298,
+          "gripper_range_mm": 0.06675813347101212,
+          "max_gripper_external_N": 83.50263977050781,
+          "arm_range_rad": 1.2352178692817688
+        },
+        {
+          "start": 240,
+          "max_arm_speed": 2.33699631690979,
+          "gripper_range_mm": 12.987812049686909,
+          "max_gripper_external_N": 83.96437072753906,
+          "arm_range_rad": 5.502784729003906
+        },
+        {
+          "start": 270,
+          "max_arm_speed": 2.058608055114746,
+          "gripper_range_mm": 7.717250846326351,
+          "max_gripper_external_N": 83.95867919921875,
+          "arm_range_rad": 2.0695048570632935
+        },
+        {
+          "start": 300,
+          "max_arm_speed": 1.633699655532837,
+          "gripper_range_mm": 0.00667572021484375,
+          "max_gripper_external_N": 83.95561981201172,
+          "arm_range_rad": 0.6866559982299805
+        },
+        {
+          "start": 330,
+          "max_arm_speed": 0.7838827967643738,
+          "gripper_range_mm": 8.808747865259647,
+          "max_gripper_external_N": 95.74886322021484,
+          "arm_range_rad": 0.21133750677108765
+        },
+        {
+          "start": 360,
+          "max_arm_speed": 3.172161102294922,
+          "gripper_range_mm": 19.9473574757576,
+          "max_gripper_external_N": 84.9464111328125,
+          "arm_range_rad": 1.1219195574522018
+        },
+        {
+          "start": 390,
+          "max_arm_speed": 2.278388261795044,
+          "gripper_range_mm": 19.062809646129608,
+          "max_gripper_external_N": 86.34646606445312,
+          "arm_range_rad": 1.1131456792354584
+        },
+        {
+          "start": 420,
+          "max_arm_speed": 1.8534798622131348,
+          "gripper_range_mm": 16.919871792197227,
+          "max_gripper_external_N": 83.9593276977539,
+          "arm_range_rad": 0.9842069149017334
+        },
+        {
+          "start": 450,
+          "max_arm_speed": 1.2527472972869873,
+          "gripper_range_mm": 23.999582044780254,
+          "max_gripper_external_N": 91.4149398803711,
+          "arm_range_rad": 0.6706340312957764
+        },
+        {
+          "start": 480,
+          "max_arm_speed": 0.6666666865348816,
+          "gripper_range_mm": 1.585506834089756,
+          "max_gripper_external_N": 86.28414916992188,
+          "arm_range_rad": 0.34180210530757904
+        },
+        {
+          "start": 510,
+          "max_arm_speed": 0.593406617641449,
+          "gripper_range_mm": 12.019816786050797,
+          "max_gripper_external_N": 88.1619644165039,
+          "arm_range_rad": 0.2651254927041009
+        },
+        {
+          "start": 540,
+          "max_arm_speed": 1.106227159500122,
+          "gripper_range_mm": 15.531299635767937,
+          "max_gripper_external_N": 85.89842987060547,
+          "arm_range_rad": 0.45243000984191895
+        },
+        {
+          "start": 570,
+          "max_arm_speed": 1.2673993110656738,
+          "gripper_range_mm": 25.698576122522354,
+          "max_gripper_external_N": 88.64501190185547,
+          "arm_range_rad": 1.23826964199543
+        },
+        {
+          "start": 600,
+          "max_arm_speed": 0.6373626589775085,
+          "gripper_range_mm": 12.023156508803368,
+          "max_gripper_external_N": 83.9582290649414,
+          "arm_range_rad": 0.20027470588684082
+        },
+        {
+          "start": 630,
+          "max_arm_speed": 1.5604395866394043,
+          "gripper_range_mm": 18.74237135052681,
+          "max_gripper_external_N": 84.42334747314453,
+          "arm_range_rad": 1.7872129678726196
+        },
+        {
+          "start": 660,
+          "max_arm_speed": 1.2087912559509277,
+          "gripper_range_mm": 18.32513138651848,
+          "max_gripper_external_N": 83.49457550048828,
+          "arm_range_rad": 0.595101848244667
+        },
+        {
+          "start": 690,
+          "max_arm_speed": 0.03663003817200661,
+          "gripper_range_mm": 0.0,
+          "max_gripper_external_N": 3.0241026878356934,
+          "arm_range_rad": 0.0003814753144979477
+        }
+      ]
+    }
+  }
+}

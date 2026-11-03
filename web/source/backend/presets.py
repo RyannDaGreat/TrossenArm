@@ -12,6 +12,9 @@ SETTLE_SECONDS = 1.0
 POSITION_ERROR_RAD = 0.03
 INITIAL_OFFSET_RAD = 0.002
 STATIONARY_SPEED_RAD_S = 0.05
+GRIPPER_ERROR_M = 0.002
+GRIPPER_STATIONARY_M_S = 0.001
+SMOOTH_SPEED_FACTOR = 2.0  # Conservative bound above quintic smoothstep's 1.875 peak.
 ROLES = ("follower_left", "follower_right", "leader_left", "leader_right")
 
 
@@ -159,11 +162,13 @@ class Presets:
         with self.lock:
             return self.state["role"] is not None and (side is None or self.state["role"].endswith("_"+side))
 
-    def request(self, action, client, sequence, role=None, preset="up"):
+    def request(self, action, client, sequence, role=None, preset="up", target=None, duration_s=None, allow_gripper_contact=False, hold_at_end=False):
         """
         Command. Queue exclusive browser intent, never hardware calls.
 
-        Args: action: start/hold/stop; client: browser token; sequence: increasing number; role: arm; preset: up/rest.
+        Args: action: start/next/hold/stop; client: token; sequence: increasing number; role: arm; preset: up/rest/waypoint;
+            target: seven positions (six radians, gripper meters); duration_s: waypoint seconds;
+            allow_gripper_contact: accept stationary closing shortfall, without claiming verified contact; hold_at_end: retain position mode until next/stop/expiry.
         Returns: None; start reserves motion until confirmed idle, including during cancellation.
         """
         with self.lock:
@@ -171,24 +176,49 @@ class Presets:
                 raise ValueError("Stale control request rejected")
             if self.client not in (None, client):
                 raise ValueError("Another browser owns the preset")
-            if action == "start":
-                if preset not in ("up", "rest"):
+            if action in ("start", "next"):
+                if preset not in ("up", "rest", "waypoint"):
                     raise ValueError("Unknown preset")
+                if preset == "waypoint":
+                    if role not in ("follower_left", "follower_right"):
+                        raise ValueError("Waypoints are follower-only")
+                    if target is None or len(target) != 7 or not all(type(v) in (int, float) and math.isfinite(v) for v in target):
+                        raise ValueError("Waypoint requires seven finite positions")
+                    if type(duration_s) not in (int, float) or not math.isfinite(duration_s) or duration_s <= 0:
+                        raise ValueError("Waypoint requires a finite positive duration")
+                    if type(hold_at_end) is not bool:
+                        raise ValueError("Waypoint hold permission must be boolean")
+                    if type(allow_gripper_contact) is not bool:
+                        raise ValueError("Gripper contact permission must be boolean")
+                elif target is not None or duration_s is not None or allow_gripper_contact or hold_at_end:
+                    raise ValueError("Waypoint options require the waypoint preset")
                 if role not in ROLES:
                     raise ValueError("Unknown arm role")
                 pair = self.pairs.get(role.rsplit("_", 1)[-1], self.pair).snapshot()
-                if self.busy() or pair["enabled"] or pair["stop_pending"] or pair["active"] is not False:
+                continuing = action == "next"
+                if continuing and (preset != "waypoint" or self.state["mode"] != "holding"
+                                   or self.client != client or self.state["role"] != role
+                                   or time.monotonic() >= self.deadline):
+                    raise ValueError("Next requires this client’s live held waypoint")
+                if (self.busy() and not continuing) or pair["enabled"] or pair["stop_pending"] or pair["active"] is not False:
                     raise ValueError("Stop the current control mode before starting a preset")
                 if role not in self.available or (pair["mode"] != "ready"):
                     raise ValueError("Arm is not ready")
                 self.client = client
                 self.generation += 1
                 self.started = None
-                self.state.update(mode="queued", role=role, active=False, stop_confirmed=False,
-                                  error=None, remaining_s=DURATION_SECONDS, preset=preset)
+                self.continuing = continuing
+                self.hold_at_end = hold_at_end
+                self.requested_target = list(target) if target is not None else None
+                self.duration = duration_s if preset == "waypoint" else DURATION_SECONDS
+                self.allow_gripper_contact = allow_gripper_contact
+                self.state.update(mode="queued", role=role, active=continuing, stop_confirmed=False,
+                                  error=None, remaining_s=self.duration, preset=preset,
+                                  result=None, actual_positions=None, gripper_stopped_short=False,
+                                  target_positions=self.requested_target, duration_s=self.duration, hold_at_end=hold_at_end)
                 self.deadline = time.monotonic()+HEARTBEAT_SECONDS
             elif action == "hold":
-                if not self.busy() or self.state["mode"] not in ("queued", "moving"):
+                if not self.busy() or self.state["mode"] not in ("queued", "moving", "holding"):
                     raise ValueError("No running preset")
                 self.deadline = time.monotonic()+HEARTBEAT_SECONDS
             elif action == "stop":
@@ -248,7 +278,7 @@ class Presets:
         Command. Advance one preset using only its existing SDK owner; never create a driver.
 
         Args: role: owner role; sdk: callable(method, *args), which retires failed drivers.
-        Returns: None; queues one eight-second interpolation and monitors its completion.
+        Returns: None; queues one bounded interpolation and monitors its completion.
         """
         with self.lock:
             if self.state["role"] != role or self.state["mode"] == "stop_unconfirmed":
@@ -264,10 +294,16 @@ class Presets:
             if len(positions) != 7 or len(velocity) != 7 or not all(math.isfinite(v) for v in positions+velocity):
                 raise ValueError("Invalid preset feedback")
             modes = list(sdk("get_modes"))
-            self.require_intent(generation, now)
-            if self.started is None:
-                if modes != [arm.Mode.idle]*7 or max(map(abs, velocity)) > STATIONARY_SPEED_RAD_S:
-                    raise ValueError("Preset needs seven idle modes and a stationary arm")
+            with self.lock:
+                self.require_intent(generation, now)
+                started, mode = self.started, self.state["mode"]
+            if started is None:
+                expected_mode = arm.Mode.position if self.continuing else arm.Mode.idle
+                if modes != [expected_mode]*7 or max(map(abs, velocity)) > STATIONARY_SPEED_RAD_S:
+                    raise ValueError("Preset needs expected modes and a stationary arm")
+                if self.continuing and not all(abs(a-b) <= tolerance for a, b, tolerance in
+                                               zip(positions, self.target, [POSITION_ERROR_RAD]*6+[GRIPPER_ERROR_M])):
+                    raise ValueError("Held waypoint moved outside endpoint tolerance")
                 limits = sdk("get_joint_limits")
                 bounds = [(limit.position_min, limit.position_max) for limit in limits]
                 self.feedback_bounds = [(limit.position_min-limit.position_tolerance,
@@ -275,15 +311,32 @@ class Presets:
                 reference = [max(lo, min(q, hi)) for q, (lo, hi) in zip(positions, bounds)]
                 if len(reference) != 7 or max(abs(a-b) for a, b in zip(reference, positions)) > INITIAL_OFFSET_RAD:
                     raise ValueError("Arm outside nominal bounds; supervised alignment required")
-                self.target = (rest_target(role, bounds) if self.state["preset"] == "rest"
+                self.target = (self.requested_target if self.state["preset"] == "waypoint" else
+                               rest_target(role, bounds) if self.state["preset"] == "rest"
                                else up_target(role, reference[:6], bounds[:6]) + [bounds[6][1]])
+                if not all(math.isfinite(lo) and math.isfinite(hi) and lo < hi and lo <= q <= hi
+                           for q, (lo, hi) in zip(self.target, bounds)):
+                    raise ValueError("Waypoint target exceeds nominal factory bounds")
+                if self.state["preset"] == "waypoint":
+                    speeds = [limit.velocity_max for limit in limits]
+                    if not all(math.isfinite(speed) and speed > 0 for speed in speeds):
+                        raise ValueError("Invalid factory velocity limits")
+                    minimum = max(SMOOTH_SPEED_FACTOR*abs(q-start)/speed for q, start, speed in zip(self.target, reference, speeds))
+                    if self.duration < minimum:
+                        raise ValueError(f"Waypoint duration must be at least {minimum:.6f} seconds")
+                    if self.allow_gripper_contact and self.target[6] >= reference[6]:
+                        raise ValueError("Gripper contact requires a bounded closing target")
+                self.initial_gripper = reference[6]
+                with self.lock:
+                    self.state["target_positions"] = self.target[:]
                 self.velocity_bounds = [limit.velocity_max + limit.velocity_tolerance for limit in limits]
                 self.require_intent(generation, now)
-                sdk("set_all_modes", arm.Mode.position)
+                if not self.continuing:
+                    sdk("set_all_modes", arm.Mode.position)
+                    self.require_intent(generation, now)
+                    sdk("set_all_positions", reference, 0.0, False)
                 self.require_intent(generation, now)
-                sdk("set_all_positions", reference, 0.0, False)
-                self.require_intent(generation, now)
-                sdk("set_all_positions", self.target, DURATION_SECONDS, False)
+                sdk("set_all_positions", self.target, self.duration, False)
                 self.started = time.monotonic()
                 with self.lock:
                     # A stop received during the SDK write remains latched by deadline/generation.
@@ -296,14 +349,45 @@ class Presets:
                     raise ValueError("Preset feedback exceeded factory tolerance")
                 if any(abs(value) > bound for value, bound in zip(velocity, self.velocity_bounds)):
                     raise ValueError("Preset velocity exceeded controller configured tolerance")
-                elapsed = time.monotonic()-self.started
+                if mode == "holding":
+                    if not all(abs(a-b) <= tolerance for a, b, tolerance in
+                               zip(positions, self.target, [POSITION_ERROR_RAD]*6+[GRIPPER_ERROR_M])):
+                        raise ValueError("Held waypoint moved outside endpoint tolerance")
+                    with self.lock:
+                        self.state["actual_positions"] = positions
+                    return
+                elapsed = time.monotonic()-started
                 with self.lock:
-                    self.state["remaining_s"] = max(0, DURATION_SECONDS-elapsed)
-                if elapsed >= DURATION_SECONDS:
-                    reached = all(abs(a-b) <= tolerance for a, b, tolerance in zip(positions, self.target, [POSITION_ERROR_RAD]*6+[0.002]))
-                    if reached or elapsed >= DURATION_SECONDS+SETTLE_SECONDS:
-                        self.halt(role, sdk, None if reached else "Preset did not reach its target")
+                    self.state["remaining_s"] = max(0, self.duration-elapsed)
+                if elapsed >= self.duration:
+                    reached = all(abs(a-b) <= tolerance for a, b, tolerance in zip(positions, self.target, [POSITION_ERROR_RAD]*6+[GRIPPER_ERROR_M]))
+                    stopped_short = (self.allow_gripper_contact and elapsed >= self.duration+SETTLE_SECONDS
+                                     and all(abs(a-b) <= POSITION_ERROR_RAD for a, b in zip(positions[:6], self.target[:6]))
+                                     and self.target[6]+GRIPPER_ERROR_M < positions[6] < self.initial_gripper
+                                     and abs(velocity[6]) <= GRIPPER_STATIONARY_M_S)
+                    if reached or elapsed >= self.duration+SETTLE_SECONDS:
+                        with self.lock:
+                            self.state.update(result="reached" if reached else "gripper_stopped_short" if stopped_short else "target_not_reached",
+                                              actual_positions=positions, gripper_stopped_short=bool(stopped_short))
+                        if self.hold_at_end and (reached or stopped_short):
+                            if stopped_short:
+                                self.target = self.target[:6]+[positions[6]]
+                                self.require_intent(generation, now)
+                                sdk("set_all_positions", self.target, 0.0, False)
+                            self.require_intent(generation, now)
+                            with self.lock:
+                                if self.generation == generation:
+                                    self.state.update(mode="holding", active=True, remaining_s=0,
+                                                      target_positions=self.target[:])
+                        else:
+                            self.halt(role, sdk, None if reached or stopped_short else "Preset did not reach its target")
         except Released as reason:
+            with self.lock:
+                # A newly queued next target supersedes the old held read, not its owner.
+                if (generation != self.generation and self.state["mode"] == "queued"
+                        and self.continuing and not self.stop.is_set()
+                        and time.monotonic() < self.deadline):
+                    return
             self.halt(role, sdk, str(reason))
         except ValueError as error:
             self.halt(role, sdk, str(error))
@@ -331,7 +415,7 @@ class PresetGroup:
         with self.lock:
             return any(session.busy(side) for session in self.sessions.values())
 
-    def request(self, action, client, sequence, role=None, preset="up"):
+    def request(self, action, client, sequence, role=None, preset="up", target=None, duration_s=None, allow_gripper_contact=False, hold_at_end=False):
         """Command. Route ordered intent to an explicit arm; reject ambiguous old clients."""
         with self.lock:
             if role is None:
@@ -343,7 +427,7 @@ class PresetGroup:
                 raise ValueError("Unknown arm role")
             session = self.sessions[role]
             session.pair, session.pairs = self.pair, self.pairs
-            session.request(action, client, sequence, role, preset)
+            session.request(action, client, sequence, role, preset, target, duration_s, allow_gripper_contact, hold_at_end)
 
     def connected(self, role):
         """Command. Mark one arm connected without changing its neighbors."""

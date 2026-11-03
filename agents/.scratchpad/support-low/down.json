@@ -1,0 +1,62 @@
+{
+  "proposal_only": true,
+  "source_now": 1553067.179468125,
+  "source_joints": [
+    -0.4358358085155487,
+    1.0698481798171997,
+    0.9714275002479553,
+    -0.32024872303009033,
+    -0.4182879328727722,
+    1.0191118717193604
+  ],
+  "source_xyz_m": [
+    0.3574202554889655,
+    -0.08355076533613384,
+    0.27442267410653914
+  ],
+  "orientation_reference": {
+    "chronology_time_ns": 1793666120813315000,
+    "reason": "Right pre-pick downward approach orientation only; no right XYZ copied. Common model base Z is vertical; tool +X points downward.",
+    "rotation": [
+      [
+        2.6206454046663958e-17,
+        1.243258411379492e-17,
+        1.0
+      ],
+      [
+        -1.7020909416040562e-16,
+        1.0,
+        -4.10052778080007e-17
+      ],
+      [
+        -1.0,
+        -1.579247012867328e-16,
+        7.223120688165403e-17
+      ]
+    ]
+  },
+  "alternatives": [
+    {
+      "rise_m": 0.0,
+      "desired_xyz_m": [
+        0.3574202554889655,
+        -0.08355076533613384,
+        0.27442267410653914
+      ],
+      "max_joint_change_rad": 1.2,
+      "reachable": false,
+      "error": "IK failed: `ftol` termination condition is satisfied.; position=0.11604341917352387m angle=0.03440586046742988rad"
+    },
+    {
+      "rise_m": 0.05,
+      "desired_xyz_m": [
+        0.3574202554889655,
+        -0.08355076533613384,
+        0.32442267410653913
+      ],
+      "max_joint_change_rad": 1.2,
+      "reachable": false,
+      "error": "IK failed: `ftol` termination condition is satisfied.; position=0.16068940749012733m angle=0.047083536539021295rad"
+    }
+  ]
+}

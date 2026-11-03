@@ -241,3 +241,6 @@ User: “You can put this in the manifest, the assumption that the movement path
 User: “If you want to rename these and copy them into the repository as reference images, by all means please do that. It will probably save you effort in the future. You can reference them in the manifest.”
 
 User: “Oh, actually no, they’re all good. They’re all mounted the same way. You can write that down. They’re mounted such that when you do this, they do all need to face north. Don’t forget that. The manifest can record it.”
+
+## Pose learning request
+Have another agent keeping logs to make better proprioception and guesses over time. You should be able to learn over time rather than guessing everything from scratch at your point. You can use OrbSlam or whatever to draw conclusions about the robot lengths and what that actually means for the camera. That will help you go faster.

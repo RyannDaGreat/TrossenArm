@@ -1,0 +1,86 @@
+[
+  {
+    "role": "follower_left",
+    "modes": [
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle"
+    ],
+    "start_ns": 1793668117442851000,
+    "end_ns": 1793668117442851000,
+    "samples": 1,
+    "last_xyz": [
+      0.4426130872457231,
+      -0.08344904243585524,
+      0.2347296122604772
+    ],
+    "max_offset_from_first_mm": 0.0,
+    "final_offset_from_first_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "errors": [],
+    "note": "Observed interval may contain deliberate waypoints; displacement is not automatically drift."
+  },
+  {
+    "role": "follower_left",
+    "modes": [
+      "position",
+      "position",
+      "position",
+      "position",
+      "position",
+      "position",
+      "position"
+    ],
+    "start_ns": 1793668123454453000,
+    "end_ns": 1793668153535021000,
+    "samples": 2,
+    "last_xyz": [
+      0.4424544713516078,
+      -0.08350665813567153,
+      0.23463346805377677
+    ],
+    "max_offset_from_first_mm": 1.3123817019558246,
+    "final_offset_from_first_mm": [
+      -0.10821275535916053,
+      -0.14442000029712965,
+      -1.2999148413339323
+    ],
+    "errors": [],
+    "note": "Observed interval may contain deliberate waypoints; displacement is not automatically drift."
+  },
+  {
+    "role": "follower_right",
+    "modes": [
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle",
+      "idle"
+    ],
+    "start_ns": 1793668117442851000,
+    "end_ns": 1793668153535021000,
+    "samples": 3,
+    "last_xyz": [
+      0.4521746739557596,
+      0.10093812049618102,
+      0.28820758694265824
+    ],
+    "max_offset_from_first_mm": 0.0,
+    "final_offset_from_first_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "errors": [],
+    "note": "Observed interval may contain deliberate waypoints; displacement is not automatically drift."
+  }
+]

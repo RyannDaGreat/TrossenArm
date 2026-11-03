@@ -9,11 +9,11 @@ from pathlib import Path
 import struct
 import threading
 import time
-from typing import Literal
+from typing import Annotated, Literal
 
 import cv2
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 import trossen_arm as arm
@@ -381,13 +381,27 @@ async def puppet_control(body: PuppetRequest, request: Request):
 
 
 class PresetRequest(BaseModel):
-    """Named presets only; arbitrary joint targets and controller addresses are rejected."""
+    """Named poses and bounded follower waypoints; no controller addresses."""
     model_config = {"extra": "forbid"}
-    preset: Literal["up", "rest"] = "up"
-    action: Literal["start", "hold", "stop"]
+    preset: Literal["up", "rest", "waypoint"] = "up"
+    target: list[Annotated[float, Field(strict=True, allow_inf_nan=False)]] | None = Field(default=None, min_length=7, max_length=7)
+    duration_s: float | None = Field(default=None, strict=True, gt=0, allow_inf_nan=False)
+    allow_gripper_contact: bool = Field(default=False, strict=True)
+    hold_at_end: bool = Field(default=False, strict=True)
+    action: Literal["start", "next", "hold", "stop"]
     role: Literal["follower_left", "follower_right", "leader_left", "leader_right"] | None = None
     client: str = Field(min_length=8, max_length=80)
     sequence: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def validate_waypoint(self):
+        """Query. Check related intent fields; return this validated request."""
+        if self.action in ("start", "next") and self.preset == "waypoint":
+            if self.role not in ("follower_left", "follower_right") or self.target is None or self.duration_s is None:
+                raise ValueError("Waypoint start requires follower role, seven positions and duration_s")
+        elif self.action == "next" or self.target is not None or self.duration_s is not None or self.allow_gripper_contact or self.hold_at_end:
+            raise ValueError("Waypoint options require a waypoint start")
+        return self
 
 
 @app.post("/api/presets")
@@ -396,7 +410,8 @@ async def preset_control(body: PresetRequest, request: Request):
     if request.headers.get("origin") != str(request.base_url).rstrip("/"):
         raise HTTPException(403, "Use controls from this dashboard origin")
     try:
-        hub.presets.request(body.action, body.client, body.sequence, body.role, body.preset)
+        hub.presets.request(body.action, body.client, body.sequence, body.role, body.preset,
+                            body.target, body.duration_s, body.allow_gripper_contact, body.hold_at_end)
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
     return hub.presets.snapshot()

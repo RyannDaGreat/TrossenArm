@@ -1,0 +1,762 @@
+{
+  "now": 1556954.977272583,
+  "profile": {
+    "width": 640,
+    "height": 480,
+    "target_fps": 30
+  },
+  "cameras": {
+    "left": {
+      "device": {
+        "name": "Intel(R) RealSense(TM) Depth Camera 405  Depth",
+        "index": 1202,
+        "backend": 0,
+        "serial": "418643070450",
+        "uid": "0x21200080860b5b"
+      },
+      "capture_fps": 30.004529852245778,
+      "encode_ms": 0.6180000491440296,
+      "ack_age_ms": 5.892124958336353,
+      "frames": 122418,
+      "age_ms": 9.46012488566339,
+      "error": null
+    },
+    "right": {
+      "device": {
+        "name": "Intel(R) RealSense(TM) Depth Camera 405  Depth",
+        "index": 1201,
+        "backend": 0,
+        "serial": "418643070460",
+        "uid": "0x21100080860b5b"
+      },
+      "capture_fps": 30.012136159420628,
+      "encode_ms": 0.6721250247210264,
+      "ack_age_ms": 6.889417069032788,
+      "frames": 122419,
+      "age_ms": 10.495000053197145,
+      "error": null
+    },
+    "top": {
+      "device": {
+        "name": "Intel(R) RealSense(TM) Depth Camera 405  Depth",
+        "index": 1203,
+        "backend": 0,
+        "serial": "418643070452",
+        "uid": "0x21400080860b5b"
+      },
+      "capture_fps": 29.987322768672833,
+      "encode_ms": 0.6478750146925449,
+      "ack_age_ms": 7.3633750434964895,
+      "frames": 122417,
+      "age_ms": 27.510832995176315,
+      "error": null
+    },
+    "bottom": {
+      "device": {
+        "name": "Intel(R) RealSense(TM) Depth Camera 405  Depth",
+        "index": 1200,
+        "backend": 0,
+        "serial": null,
+        "uid": "0x11300080860b5b"
+      },
+      "capture_fps": 30.04035212157125,
+      "encode_ms": 0.6330839823931456,
+      "ack_age_ms": 5.271749803796411,
+      "frames": 122583,
+      "age_ms": 17.146499827504158,
+      "error": null
+    }
+  },
+  "arms": {
+    "leader_right": {
+      "ip": "192.168.1.2",
+      "ready": false,
+      "error": "Telemetry stale",
+      "at": 1556929.954747583,
+      "joints": [
+        -1.2129014730453491,
+        0.04253452271223068,
+        0.0032425420358777046,
+        0.00476844422519207,
+        -0.013923857361078262,
+        -0.05092698708176613
+      ],
+      "gripper": -0.0000025294721126556396,
+      "modes": [
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle"
+      ],
+      "limits": [
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 2.356194496154785
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        }
+      ],
+      "capture_sequence": 62389,
+      "captured_monotonic_ns": 1556929954747583,
+      "sdk_read_duration_ns": 2880292,
+      "control_timing": {},
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.007006065089299672,
+          -0.018732726762660485,
+          0.1035
+        ],
+        [
+          -0.0853903499045411,
+          0.22831561975819953,
+          0.11472572837703847
+        ],
+        [
+          0.0011933396636381738,
+          -0.0031907362505269043,
+          0.16505536008959915
+        ],
+        [
+          0.024912243151665552,
+          -0.06661003545597376,
+          0.16271685509374126
+        ],
+        [
+          0.024912243151665552,
+          -0.06661003545597376,
+          0.16271685509374126
+        ],
+        [
+          0.03542403879304915,
+          -0.09356567178138828,
+          0.1617176941028183
+        ],
+        [
+          0.03542403879304915,
+          -0.09356567178138828,
+          0.1617176941028183
+        ],
+        [
+          0.09209042398771605,
+          -0.2388765704417282,
+          0.15633147432508357
+        ]
+      ],
+      "tool": [
+        [
+          0.3631017492705906,
+          0.9298476184423003,
+          0.05950232057507857,
+          0.09209042398771605
+        ],
+        [
+          -0.931110063054042,
+          0.3644774109165363,
+          -0.013793745360715976,
+          -0.2388765704417282
+        ],
+        [
+          -0.034513333019791634,
+          -0.05039467639305418,
+          0.9981328601118713,
+          0.15633147432508357
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "fk_error_m": 5.551115123125783e-17,
+      "telemetry_dropped_samples": 0
+    },
+    "leader_left": {
+      "ip": "192.168.1.3",
+      "ready": false,
+      "error": "Telemetry stale",
+      "at": 1556929.458975083,
+      "joints": [
+        1.1713206768035889,
+        -0.00019073777366429567,
+        -0.002479590941220522,
+        0.02231631986796856,
+        -0.12569619715213776,
+        0.06809338182210922
+      ],
+      "gripper": 0.000452287495136261,
+      "modes": [
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle"
+      ],
+      "limits": [
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 2.356194496154785
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        }
+      ],
+      "capture_sequence": 61747,
+      "captured_monotonic_ns": 1556929458975083,
+      "sdk_read_duration_ns": 3612875,
+      "control_timing": {},
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.0077787066091332185,
+          0.018425301177702014,
+          0.1035
+        ],
+        [
+          -0.09490021876364947,
+          -0.22478866994379312,
+          0.10344964522805791
+        ],
+        [
+          0.0004421005007485268,
+          0.0010471965696122187,
+          0.16288871952624118
+        ],
+        [
+          0.026787184757000135,
+          0.0634503872753048,
+          0.16424548969099473
+        ],
+        [
+          0.026787184757000135,
+          0.0634503872753048,
+          0.16424548969099473
+        ],
+        [
+          0.03461221535897753,
+          0.09131686464835219,
+          0.16482067217991023
+        ],
+        [
+          0.03461221535897753,
+          0.09131686464835219,
+          0.16482067217991023
+        ],
+        [
+          0.07679494163897052,
+          0.24153787300042545,
+          0.16792133296005296
+        ]
+      ],
+      "tool": [
+        [
+          0.2702946667349706,
+          -0.9610449744790766,
+          0.05773517266919885,
+          0.07679494163897052
+        ],
+        [
+          0.9625726208306523,
+          0.26851327207669623,
+          -0.036804515291944465,
+          0.24153787300042545
+        ],
+        [
+          0.019868134332141896,
+          0.06552236066547924,
+          0.9976532852103394,
+          0.16792133296005296
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "fk_error_m": 5.551115123125783e-17,
+      "telemetry_dropped_samples": 0
+    },
+    "follower_right": {
+      "ip": "192.168.1.4",
+      "ready": false,
+      "error": "Telemetry stale",
+      "at": 1556929.882600958,
+      "joints": [
+        -1.2136644124984741,
+        0.042153049260377884,
+        0.0020981156267225742,
+        -0.00019073777366429567,
+        -0.014686808921396732,
+        -0.05245288833975792
+      ],
+      "gripper": -0.0000026170164346694946,
+      "modes": [
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle"
+      ],
+      "limits": [
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 2.356194496154785
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        }
+      ],
+      "capture_sequence": 62388,
+      "captured_monotonic_ns": 1556929882600958,
+      "sdk_read_duration_ns": 2903250,
+      "control_timing": {},
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.006991771115341122,
+          -0.01873806651366895,
+          0.1035
+        ],
+        [
+          -0.08521762441546378,
+          0.22838469510681517,
+          0.11462510965829004
+        ],
+        [
+          0.001202813388452642,
+          -0.003223560512000234,
+          0.1647661493262994
+        ],
+        [
+          0.024868259470668938,
+          -0.06664736192781358,
+          0.16204024109284978
+        ],
+        [
+          0.024868259470668938,
+          -0.06664736192781358,
+          0.16204024109284978
+        ],
+        [
+          0.035377903579126416,
+          -0.09359719346149183,
+          0.16087556902744826
+        ],
+        [
+          0.035377903579126416,
+          -0.09359719346149183,
+          0.16087556902744826
+        ],
+        [
+          0.0920326904134646,
+          -0.238876799983388,
+          0.1545971216398595
+        ]
+      ],
+      "tool": [
+        [
+          0.3630274303439542,
+          0.9296534747226384,
+          0.06289277982400024,
+          0.0920326904134646
+        ],
+        [
+          -0.9309095521132383,
+          0.36477604146925413,
+          -0.01859691787235654,
+          -0.238876799983388
+        ],
+        [
+          -0.04023046858036394,
+          -0.05179629818959742,
+          0.9978470087601901,
+          0.1545971216398595
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "fk_error_m": 8.326672684688674e-17,
+      "telemetry_dropped_samples": 0
+    },
+    "follower_left": {
+      "ip": "192.168.1.5",
+      "ready": false,
+      "error": "Telemetry stale",
+      "at": 1556929.455333458,
+      "joints": [
+        1.1724650859832764,
+        -0.0020981156267225742,
+        -0.001716639962978661,
+        0.019645990803837776,
+        -0.12455176562070847,
+        0.06771191209554672
+      ],
+      "gripper": 0.0004455260932445526,
+      "modes": [
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle",
+        "idle"
+      ],
+      "limits": [
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 3.1415927410125732
+        },
+        {
+          "min": 0,
+          "max": 2.356194496154785
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -1.5707963705062866,
+          "max": 1.5707963705062866
+        },
+        {
+          "min": -3.1415927410125732,
+          "max": 3.1415927410125732
+        }
+      ],
+      "capture_sequence": 61747,
+      "captured_monotonic_ns": 1556929455333458,
+      "sdk_read_duration_ns": 2978750,
+      "control_timing": {},
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.007757615436151586,
+          0.01843419113345586,
+          0.1035
+        ],
+        [
+          -0.09464268293301305,
+          -0.2248965962452656,
+          0.10294609788093316
+        ],
+        [
+          0.000379221220951409,
+          0.0009011321231912339,
+          0.16303955505057327
+        ],
+        [
+          0.0266528734569159,
+          0.06333443151499357,
+          0.16439632519955572
+        ],
+        [
+          0.0266528734569159,
+          0.06333443151499357,
+          0.16439632519955572
+        ],
+        [
+          0.03447791043447223,
+          0.09120090538867125,
+          0.16497159048402477
+        ],
+        [
+          0.03447791043447223,
+          0.09120090538867125,
+          0.16497159048402477
+        ],
+        [
+          0.07666067108357055,
+          0.24142189487654292,
+          0.16807269759368998
+        ]
+      ],
+      "tool": [
+        [
+          0.27029488696222215,
+          -0.9610656084170163,
+          0.05738963669609643,
+          0.07666067108357055
+        ],
+        [
+          0.9625724999543238,
+          0.26852651329481675,
+          -0.036710951900099306,
+          0.24142189487654292
+        ],
+        [
+          0.019870994282177718,
+          0.06516446866014486,
+          0.997676668871473,
+          0.16807269759368998
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "fk_error_m": 1.6653345369377348e-16,
+      "telemetry_dropped_samples": 0
+    }
+  },
+  "presets": {
+    "arms": {
+      "follower_left": {
+        "mode": "ready",
+        "role": null,
+        "active": false,
+        "stop_confirmed": true,
+        "error": null,
+        "remaining_s": 0,
+        "heading": "Align pair base angles; reset wrists and open gripper",
+        "preset": "rest",
+        "result": "reached",
+        "actual_positions": [
+          1.1709392070770264,
+          0.0020981156267225742,
+          0.007438773289322853,
+          0.02841992862522602,
+          -0.12684062123298645,
+          0.06694895774126053,
+          0.0004488639533519745
+        ],
+        "gripper_stopped_short": false,
+        "target_positions": [
+          1.1709392070770264,
+          0.0020981156267225742,
+          0.006294346414506435,
+          0.02727550081908703,
+          -0.12645913660526276,
+          0.06733043491840363,
+          0.00045220181345939636
+        ],
+        "duration_s": 8,
+        "hold_at_end": false,
+        "available": [
+          "follower_left"
+        ]
+      },
+      "follower_right": {
+        "mode": "ready",
+        "role": null,
+        "active": false,
+        "stop_confirmed": true,
+        "error": null,
+        "remaining_s": 0,
+        "heading": "Align pair base angles; reset wrists and open gripper",
+        "preset": "rest",
+        "result": "reached",
+        "actual_positions": [
+          -1.2132829427719116,
+          0.04901960864663124,
+          0.010109102353453636,
+          0.007057297509163618,
+          -0.01888304017484188,
+          -0.05054550990462303,
+          -0.0000026170164346694946
+        ],
+        "gripper_stopped_short": false,
+        "target_positions": [
+          -1.2129014730453491,
+          0.04901960864663124,
+          0.010490577667951584,
+          0.007057297509163618,
+          -0.01926451548933983,
+          -0.05054550990462303,
+          0
+        ],
+        "duration_s": 8,
+        "hold_at_end": false,
+        "available": []
+      },
+      "leader_left": {
+        "mode": "ready",
+        "role": null,
+        "active": false,
+        "stop_confirmed": true,
+        "error": null,
+        "remaining_s": 0,
+        "heading": "Align pair base angles; reset wrists and open gripper",
+        "preset": "rest",
+        "result": "reached",
+        "actual_positions": [
+          1.1713206768035889,
+          0.001716639962978661,
+          0.006294346414506435,
+          0.02880140393972397,
+          -0.12684062123298645,
+          0.06771191209554672,
+          0.000452287495136261
+        ],
+        "gripper_stopped_short": false,
+        "target_positions": [
+          1.1713206768035889,
+          0.0020981156267225742,
+          0.006294346414506435,
+          0.027656977996230125,
+          -0.12645913660526276,
+          0.06771191209554672,
+          0.00045562535524368286
+        ],
+        "duration_s": 8,
+        "hold_at_end": false,
+        "available": [
+          "leader_left"
+        ]
+      },
+      "leader_right": {
+        "mode": "ready",
+        "role": null,
+        "active": false,
+        "stop_confirmed": true,
+        "error": null,
+        "remaining_s": 0,
+        "heading": "Align pair base angles; reset wrists and open gripper",
+        "preset": "rest",
+        "result": "reached",
+        "actual_positions": [
+          -1.2129014730453491,
+          0.04901960864663124,
+          0.010490577667951584,
+          0.007438773289322853,
+          -0.01888304017484188,
+          -0.05054550990462303,
+          -0.0000025294721126556396
+        ],
+        "gripper_stopped_short": false,
+        "target_positions": [
+          -1.2125200033187866,
+          0.04940108209848404,
+          0.010872052982449532,
+          0.007057297509163618,
+          -0.01926451548933983,
+          -0.050164032727479935,
+          0
+        ],
+        "duration_s": 8,
+        "hold_at_end": false,
+        "available": []
+      }
+    },
+    "available": [
+      "follower_left",
+      "leader_left"
+    ]
+  },
+  "puppet": {
+    "mode": "ready",
+    "enabled": false,
+    "active": false,
+    "error": null,
+    "stop_confirmed": true,
+    "grippers": "absolute opening",
+    "mapping": "absolute joint positions",
+    "remaining_s": 0,
+    "limited": [],
+    "speed_multiplier": 3,
+    "stop_pending": false,
+    "unlimited": true,
+    "can_reconnect": false
+  },
+  "puppet_right": {
+    "mode": "stop_unconfirmed",
+    "enabled": false,
+    "active": null,
+    "error": "Error occurred: Controller's CAN interface failed to receive a message\nLatest log on the arm controller since powered on: \u001b[31m[ERROR] [Motor Interface] Motor 3: Velocity limit exceeded: abs(-9.545788) > 9.424778. Setting to idle.\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Joint 0 mode mismatch: 1 != 0\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4340_24V motor 1.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4340_24V motor 2.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4310_24V motor 3.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4310_24V motor 4.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4310_24V motor 5.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4310_24V motor 6.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4340_24V motor 0.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4340_24V motor 1.\u001b[0m\n\u001b[31m[ERROR] [Motor SDK] Failed to read feedback\u001b[0m\n\u001b[31m[ERROR] [Motor Interface] Failed to get feedback for J4340_24V motor 2.\u001b[0m\n; follower_right: stop cannot be confirmed on failed/unavailable driver",
+    "stop_confirmed": false,
+    "grippers": "absolute opening",
+    "mapping": "absolute joint positions",
+    "remaining_s": 0,
+    "limited": [],
+    "speed_multiplier": 3,
+    "stop_pending": true,
+    "unlimited": true,
+    "can_reconnect": false
+  }
+}

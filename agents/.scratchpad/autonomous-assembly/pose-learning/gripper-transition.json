@@ -1,0 +1,53 @@
+{
+  "start_time_ns": 1793667477882608000,
+  "end_time_ns": 1793667482265147000,
+  "before_xyz_m": [
+    0.4446630077137303,
+    -0.08306884082847127,
+    0.2997877876243821
+  ],
+  "reached_xyz_m": [
+    0.44464169491320765,
+    -0.0829914283501963,
+    0.299605761062195
+  ],
+  "early_idle_xyz_m": [
+    0.4419520993785836,
+    -0.0832381808373342,
+    0.23309978038581136
+  ],
+  "later_idle_xyz_m": [
+    0.4426130872457231,
+    -0.08344904243585524,
+    0.2347296122604772
+  ],
+  "reached_minus_before_mm": [
+    -0.021312800522643727,
+    0.0774124782749741,
+    -0.18202656218707647
+  ],
+  "early_idle_minus_reached_mm": [
+    -2.6895955346240563,
+    -0.24675248713790232,
+    -66.50598067638363
+  ],
+  "later_idle_minus_reached_mm": [
+    -2.0286076674845277,
+    -0.45761408565894723,
+    -64.8761488017178
+  ],
+  "early_idle_rotation_deg": 10.059334854149117,
+  "later_idle_rotation_deg": 9.6442826229614,
+  "early_idle_joint_shift_rad": [
+    -0.0011444091796875,
+    0.049591898918151855,
+    -0.0648508071899414,
+    -0.05989165976643562,
+    0.0030517876148223877,
+    0.003814697265625
+  ],
+  "gripper_before_m": 0.038998398929834366,
+  "gripper_reached_m": 0.018006276339292526,
+  "gripper_stopped_short": false,
+  "interpretation": "Arm held its starting pose at endpoint, then dropped on idle. Gripper reached18mm without stopped-short contact indication. Right retains object. Image centering did not imply left enclosure; large unmodeled orientation change invalidates previous local Jacobian."
+}

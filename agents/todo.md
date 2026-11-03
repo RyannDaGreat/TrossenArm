@@ -150,3 +150,35 @@ Session handoff: recovery code is saved and mock-tested; deploy/test next sessio
 - [x] Implement and test top Clear error confirmation and explicit sole-owner reset; ordinary reconnect never clears errors.
 - [x] Deploy, reset right pair as authorized, verify fresh idle/no-error feedback.
 - [x] Complete outstanding right-arm Up; two fresh all-four endpoint/idle/no-error checks passed.
+
+# Latest recording analysis — 2026-11-02 19:16 EST
+- [ ] Identify task by three minutes; first spoken update.
+- [ ] Review full video and motor data; five-minute findings.
+- [ ] Save named ten-minute synthesis and candidate rulebook; final spoken readiness update.
+- [ ] Wait for explicit go-ahead before any autonomous robot attempt.
+
+# Authorized follower-only assembly
+Session canceled by user because progress was too slow. Remaining assembly tasks below are canceled; preserve evidence and measured hold success. Root owns requested all-four Up and recording finalization.
+- [ ] Save final analysis and rulebook.
+- [x] Add/test follower-only bounded waypoint intent on existing owners.
+- [ ] Inspect current objects and choose accessible pair.
+- Canceled: pick, align, thread, and verify assembly with fresh views after each stage.
+
+## Current autonomous attempt
+- [x] User authorized follower-only motion; earlier wait-for-go superseded.
+- [x] Review waypoint owner and pass 35 offline tests.
+- [x] Seed searchable lessons and ranked test-area plan.
+- [x] Deploy waypoint extension; start verified recording.
+- Canceled: further visually guided grasp and nut-bolt assembly trials.
+- [x] Right follower retained a yellow part through two observed lifts; original target nut remains on table.
+- [x] Identify retained part as nut from original acquisition evidence (L013); subsequent mating attempt canceled.
+- Canceled: further pose-learning during this assembly session; preserve recorded pose/view pairs and predictions.
+- [x] Preserve pose/view pairs and fit local image response; held-out errors documented (3.75px local, 26px farther).
+- [x] Implement and offline-test optional waypoint hold/next to avoid idle descent between fine actions: 11 hold, 35 waypoint, and 3 runner tests passed.
+- [x] Load waypoint hold/next in the sole server and verify healthy recording under root ownership.
+- [x] Add user-requested low-effort support agent for directed parallel assistance; notes and readiness review only.
+- [x] Verify position holding physically; further assembly canceled by user.
+- [x] Verify first held pose and held 25 mm retreat from fresh feedback: stage 0 drift below 0.15 mm over 38 s; stage 1 drift 0.203 mm over 22.25 s, no errors. Assembly remains incomplete.
+
+- [x] User-requested four-arm Rest: all four presets reached; post-move telemetry became stale.
+- [x] Save current implementation and trial evidence in local commit; no push.

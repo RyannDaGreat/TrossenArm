@@ -41,3 +41,4 @@ data/recordings/
 
 # Local HTTPS private keys and generated certificates.
 agents/.scratchpad/tls/
+agents/.scratchpad/viewer

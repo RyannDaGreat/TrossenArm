@@ -182,3 +182,12 @@ Session canceled by user because progress was too slow. Remaining assembly tasks
 
 - [x] User-requested four-arm Rest: all four presets reached; post-move telemetry became stale.
 - [x] Save current implementation and trial evidence in local commit; no push.
+
+## ChatGPT desktop app — 2026-12-24
+- [x] Download official ChatGPT.dmg, verify notarization, install to /Applications (v1.2026.183).
+- [x] Speak completion aloud.
+
+# GUI launch and all-four Up — 2026-12-24
+- [x] Start dashboard as sole hardware owner; verify four arms and cameras.
+- [x] Inspect fresh views, then raise all four arms with the Up preset; verify idle/no error.
+- [x] Open the web GUI and report its LAN address.
